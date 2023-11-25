@@ -45,7 +45,7 @@ def Lock_Hide(ctlname='',translate=0,rotate=0,scale=0,visibility=0):
     if visibility:
         cmd.setAttr('%s.visibility'%(ctlname),k=0,l=1,cb=0)
 
-def Hid_Joints(jnts=[]):
+def Hide_Joints(jnts=[]):
     for jnt in jnts:
         cmd.setAttr('%s.drawStyle'%(jnt),2)
 
@@ -58,8 +58,12 @@ def Move_obj(obj='',destinatin=''):
     cmd.delete(cnt)
 
 # types long double enum bool
-def Make_Attribute(ctl='',at_type="double",Attr_name='',min=0,max=1,def_vall=0):
-    cmd.addAttr(ctl, ln=Attr_name, at = at_type,
+def Make_Attribute(ctl='',at_type="double",Attr_name='',min=0,max=1,def_vall=0,enums=[]):
+    if at_type=='enum':
+        cmd.addAttr(ctl, ln=Attr_name, at = at_type,
+                 dv=def_vall, keyable = True ,hxv=1,hnv=1,en='%s:%s:'%(enums[0],enums[1]))
+    else:
+        cmd.addAttr(ctl, ln=Attr_name, at = at_type,
                  dv=def_vall, keyable = True ,hxv=1,hnv=1,min=min,max=max)
 
 #give an array of locator and create jnt based on locator position
@@ -194,6 +198,7 @@ def Fk_Setup(fk_jnts=[],ctl='',scale=0,target=''):
     jnt_gp=cmd.group(w=1,em=1,n=target+'_Jnt_Gp')
     cmd.parent(fk_jnts[0],jnt_gp)
     cmd.parent(jnt_gp,master_gp)
+    return master_gp
 
 def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl='',is_advance=False):
     Array_check1D(ik_jnts,"Create_PoleVector")
@@ -376,8 +381,6 @@ def Create_Slide_PV(ctl='',transform=[],transform_distination=[],target=''):
     cmd.connectAttr('%s.output'%(Slide_up_ADL_Node),'%s.translateX'%(transform_distination[1]), f=1)
     cmd.connectAttr('%s.output'%(Slide_low_ADL_Node),'%s.translateX'%(transform_distination[-1]), f=1)
 
-
-
 #Ik _setup for both sides
 def Ik_Setup(ik_jnts=[],ctl=[],ik_type='ikRPS',target='default',start_ik=0,end_ik=-1,
              is_advance_ik=False):
@@ -422,6 +425,7 @@ def Ik_Setup(ik_jnts=[],ctl=[],ik_type='ikRPS',target='default',start_ik=0,end_i
     ik_gp=cmd.group(w=1,em=1,n=target+'_ik_Jnt_Gp')
     cmd.parent(ik_jnts[0],ik_gp)
     cmd.parent(ik_gp,master_gp)
+    return master_gp
 
 def IK2FK(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',blender_name=''):
     ik = ''
@@ -508,78 +512,6 @@ def IK2FK(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',blender_name=''):
             cmd.move(negate*15,15,0,blend_gp)
             cmd.scale(1.5,1.5,1.5,blend_gp)
         Lock_Hide(blend_ctl,scale=1,rotate=1,translate=1,visibility=1)
-
-# def IK2FK(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',blender_name=''):
-#     ik = ''
-#     fk = '' 
-#     skin = ''
-#     just_ik=0
-#     if blender_name =='':
-#         just_ik=1
-#     # blender ctl name === L_Arm_ik2fk
-#     if just_ik==0:
-#         if blend_ctl!=jnts[0][0]+'_'+blender_name+'_ik2fk':
-#             blend_ctl = cmd.rename(blend_ctl,jnts[0][0]+'_'+blender_name+'_ik2fk')
-#         if blender_name=='Leg':
-#             attrName=blender_name+"_ik2fk"
-#         else:
-#         # attr Name === currentjntname_Arm_ik2fk
-#             attrName =jnts[0]+"_"+ blender_name+"_ik2fk"
-#             attrName=str(attrName).replace(jnts[0][0]+'_','')
-#     for i,jnt in enumerate(jnts):
-#         ik = ik_jnt[i]
-#         if just_ik==0:
-#             fk = fk_jnt[i]
-#         skin = jnt
-#         blendColors = cmd.createNode("blendColors", 
-#                                      n = "%s_BLEND"%skin )
-#         if just_ik==1:
-#             cmd.setAttr('%s.blender'%(blendColors),1)
-#         attr = "rotate"
-#         cmd.connectAttr( "%s.%s"%(ik, attr),
-#                          "%s.color1"%blendColors, f=1)
-#         if just_ik==0:
-#             cmd.connectAttr( "%s.%s"%(fk, attr), "%s.color2"%blendColors, f=1)
-#         cmd.connectAttr( "%s.output"%blendColors, "%s.%s"%(skin, attr), f=1)
-#         if just_ik==0:
-#             attrExists = cmd.attributeQuery(attrName, node = blend_ctl, exists = True)
-#             if not attrExists:
-#                 cmd.addAttr(blend_ctl, ln=attrName, at = "double", dv=0, min=0, max=1, keyable = True)
-#             cmd.connectAttr( "%s.%s"%(blend_ctl, attrName), "%s.blender"%blendColors, f=1)
-#     #hide fk and ik ctls based on ik2fk value
-#     if just_ik==0:
-#         rvs=cmd.createNode('reverse',n=blender_name+jnts[0]+'_Vis_RVS')
-#         # master_gp_name='Master_'+ik_jnts[0]+'_Ik_Ctl_Gp'
-#         cmd.connectAttr('%s.%s'%(blend_ctl,attrName),'Master_'+ik_jnt[0]+'_Ik_Ctl_Gp.visibility',f=1)
-#         cmd.connectAttr('%s.%s'%(blend_ctl,attrName),'%s.inputX'%(rvs),f=1)
-#         namegp=fk_jnt[0]+'_Fk_Ctl_Gp'
-#         cmd.connectAttr('%s.outputX'%(rvs),'%s.visibility'%(namegp),f=1)
-#         if blender_name!='Finger':
-#             blend_gp=cmd.group(n=blend_ctl+'_Gp',a=1,w=1,em=1)
-#             cmd.parent(blend_ctl,blend_gp)
-#             negate=0
-#             if jnts[0][0]=='L':
-#                 negate=1
-#             else:
-#                 negate=-1
-#         if blender_name=='Arm':
-#             cmd.move(negate*25,35,0,blend_gp)
-#             cmd.scale(7,7,7,blend_gp)
-#         elif blender_name=='Leg':
-#             cmd.move(negate*15,8,0,blend_gp)
-#             cmd.scale(5,5,5,blend_gp)
-#         elif blender_name=='Finger' and 'pinky_1' in jnts[0]:
-#             blend_gp=cmd.group(n=blend_ctl+'_Gp',a=1,w=1,em=1)
-#             cmd.parent(blend_ctl,blend_gp)
-#             negate=0
-#             if jnts[0][0]=='L':
-#                 negate=1
-#             else:
-#                 negate=-1
-#             cmd.move(negate*15,15,0,blend_gp)
-#             cmd.scale(1.5,1.5,1.5,blend_gp)
-#         Lock_Hide(blend_ctl,scale=1,rotate=1,translate=1,visibility=1)
-
 
 def IK2FKFootRole(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',blender_name=''):
     ik = ''
@@ -853,6 +785,33 @@ def Leg_Rig():
 def Finger_Rig(name_array=[],forward_axis='',up_axis='',mirror_axis=''
               ,orient_obj=1,orient_world=0,ik_type='ikSCS',blender_name='',
               locators=[],blend_ctl1='',blend_ctl2='',fk_ctl='',ik_ctl='',start_ik=0,end_ik=-1):
+    #lik lfk ljnt lgp
+    if not cmd.objExists("L_Finger_Gp"):
+        L_master_gp=cmd.group(w=1,em=1,n="L_Finger_Gp")
+        L_jnt_gp=cmd.group(w=1,em=1,n="L_Finger_Jnt_Gp")
+        L_fk_gp=cmd.group(w=1,em=1,n="L_Finger_Fk_Gp")
+        L_ik_gp=cmd.group(w=1,em=1,n="L_Finger_Ik_Gp")
+        cmd.parent(L_fk_gp,L_master_gp)
+        cmd.parent(L_ik_gp,L_master_gp)
+        cmd.parent(L_jnt_gp,L_master_gp)
+    else:
+        L_master_gp="L_Finger_Gp"
+        L_jnt_gp="L_Finger_Jnt_Gp"
+        L_fk_gp="L_Finger_Fk_Gp"
+        L_ik_gp="L_Finger_Ik_Gp"
+    if not cmd.objExists("R_Finger_Gp"):
+        R_master_gp=cmd.group(w=1,em=1,n="R_Finger_Gp")
+        R_jnt_gp=cmd.group(w=1,em=1,n="R_Finger_Jnt_Gp")
+        R_fk_gp=cmd.group(w=1,em=1,n="R_Finger_Fk_Gp")
+        R_ik_gp=cmd.group(w=1,em=1,n="R_Finger_Ik_Gp")
+        cmd.parent(R_fk_gp,R_master_gp)
+        cmd.parent(R_ik_gp,R_master_gp)
+        cmd.parent(R_jnt_gp,R_master_gp)
+    else:
+        R_master_gp="R_Finger_Gp"
+        R_jnt_gp="R_Finger_Jnt_Gp"
+        R_fk_gp="R_Finger_Fk_Gp"
+        R_ik_gp="R_Finger_Ik_Gp"
     ctls_ik1=[cmd.duplicate(ik_ctl)]
     ctls_ik2=[cmd.duplicate(ik_ctl)]
     fk_ctl1=cmd.duplicate(fk_ctl)
@@ -870,23 +829,24 @@ def Finger_Rig(name_array=[],forward_axis='',up_axis='',mirror_axis=''
     R_ik_jnt=Miror_Joints(jnt=L_ik_jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis=mirror_axis)
     R_fk_jnt=Miror_Joints(jnt=L_fk_jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis=mirror_axis)
     cmd.delete(all=1,ch=1)
-    Fk_Setup(L_fk_jnt,fk_ctl1,1)
+    cmd.parent(Fk_Setup(L_fk_jnt,fk_ctl1,1),L_fk_gp)
     cmd.delete(all=1,ch=1)
-    Fk_Setup(R_fk_jnt,fk_ctl2,1)
+    cmd.parent(Fk_Setup(R_fk_jnt,fk_ctl2,1),R_fk_gp)
     cmd.delete(all=1,ch=1)
-    Ik_Setup(ik_jnts=L_ik_jnt,ctl=ctls_ik1,ik_type=ik_type,target=blender_name,start_ik=start_ik,end_ik=end_ik,is_advance_ik=False)
+    cmd.parent(Ik_Setup(ik_jnts=L_ik_jnt,ctl=ctls_ik1,ik_type=ik_type,target=blender_name,start_ik=start_ik,end_ik=end_ik,is_advance_ik=False),L_ik_gp)
     cmd.delete(all=1,ch=1)
-    Ik_Setup(ik_jnts=R_ik_jnt,ctl=ctls_ik2,ik_type=ik_type,target=blender_name,start_ik=start_ik,end_ik=end_ik,is_advance_ik=False)
+    cmd.parent(Ik_Setup(ik_jnts=R_ik_jnt,ctl=ctls_ik2,ik_type=ik_type,target=blender_name,start_ik=start_ik,end_ik=end_ik,is_advance_ik=False),R_ik_gp)
     cmd.delete(all=1,ch=1)
     IK2FK(jnts=L_Jnt,fk_jnt=L_fk_jnt,ik_jnt=L_ik_jnt,blend_ctl=blend_ctl1,blender_name=blender_name)
     cmd.delete(all=1,ch=1)
     IK2FK(jnts=R_jnt,fk_jnt=R_fk_jnt,ik_jnt=R_ik_jnt,blend_ctl=blend_ctl2,blender_name=blender_name)
     cmd.delete(all=1,ch=1)
-    for i,jnt in enumerate(L_Jnt):
-        cmd.setAttr("%s.drawStyle"%(L_fk_jnt[i]),2)
-        cmd.setAttr("%s.drawStyle"%(L_ik_jnt[i]),2)
-        cmd.setAttr("%s.drawStyle"%(R_fk_jnt[i]),2)
-        cmd.setAttr("%s.drawStyle"%(R_ik_jnt[i]),2)
+    Hide_Joints(L_fk_jnt)
+    Hide_Joints(L_ik_jnt)
+    Hide_Joints(R_fk_jnt)
+    Hide_Joints(R_ik_jnt)
+    cmd.parent(L_Jnt[0],L_jnt_gp)
+    cmd.parent(R_jnt[0],R_jnt_gp)
 
 def All_Fingers_Rig():
     Fingers_Locators=cmd.listRelatives('Finger_loc_gp',c=1)
@@ -902,7 +862,7 @@ def All_Fingers_Rig():
     thumb_locs=[Fingers_Locators[0],Fingers_Locators[1],Fingers_Locators[2],Fingers_Locators[3]]
     Finger_Rig(name_array=thumb_jnt,forward_axis='X',up_axis='Z',mirror_axis='YZ',
               orient_obj=1,orient_world=0,ik_type='ikSCS',blender_name='Finger',
-              locators=thumb_locs,blend_ctl1=blend_ctl1,blend_ctl2=blend_ctl2,fk_ctl=fk_ctl,ik_ctl=ik_ctl,start_ik=0,end_ik=-1)
+              locators=thumb_locs,blend_ctl1=blend_ctl1,blend_ctl2=blend_ctl2,fk_ctl=fk_ctl,ik_ctl=ik_ctl,start_ik=1,end_ik=-1)
     index_jnt=['index_1','index_2','index_3','index_4','index_5']
     index_locs=[Fingers_Locators[4],Fingers_Locators[5],Fingers_Locators[6],Fingers_Locators[7],Fingers_Locators[8]]
     Finger_Rig(name_array=index_jnt,forward_axis='X',up_axis='Z',mirror_axis='YZ',
@@ -923,104 +883,6 @@ def All_Fingers_Rig():
     Finger_Rig(name_array=pinky_jnt,forward_axis='X',up_axis='Z',mirror_axis='YZ',
               orient_obj=1,orient_world=0,ik_type='ikSCS',blender_name='Finger',
               locators=pinky_locs,blend_ctl1=blend_ctl1,blend_ctl2=blend_ctl2,fk_ctl=fk_ctl,ik_ctl=ik_ctl,start_ik=1,end_ik=-1)
-
-def Foot_Role_Setup(jnts=[],rolectl=''):
-    positive_jnt=jnts[0]
-    negetive_jnt=jnts[2]
-    node=cmd.createNode('condition',n=rolectl+'_CND')
-    cmd.setAttr('%s.operation'%node,2)
-    cmd.setAttr('%s.colorIfFalseR'%node,0)
-    cmd.connectAttr( "%s.rotateZ"%(rolectl),
-                     "%s.firstTerm"%node, f=1)
-    cmd.connectAttr( "%s.rotateZ"%(rolectl),
-                     "%s.colorIfFalseG"%node, f=1)
-    cmd.connectAttr( "%s.rotateZ"%(rolectl),
-                     "%s.colorIfTrueR"%node, f=1)
-
-    cmd.connectAttr( "%s.outColorR"%(node),
-                    "%s.rotateZ"%(positive_jnt),
-                    f=1)
-    cmd.connectAttr( "%s.outColorG"%(node),
-                    "%s.rotateZ"%(negetive_jnt),
-                    f=1)
-    
-    positive_jnt=jnts[4]
-    negetive_jnt=jnts[1]
-
-    node2=cmd.createNode('condition',n=rolectl+'_CND')
-    cmd.setAttr('%s.operation'%node2,2)
-    cmd.setAttr('%s.colorIfFalseR'%node2,0)
-    cmd.connectAttr( "%s.rotateX"%(rolectl),
-                     "%s.firstTerm"%node2, f=1)
-    cmd.connectAttr( "%s.rotateX"%(rolectl),
-                     "%s.colorIfFalseG"%node2, f=1)
-    cmd.connectAttr( "%s.rotateX"%(rolectl),
-                     "%s.colorIfTrueR"%node2, f=1)
-    
-    cmd.connectAttr( "%s.outColorR"%(node2),
-                    "%s.rotateX"%(positive_jnt),
-                    f=1)
-    cmd.connectAttr( "%s.outColorG"%(node2),
-                    "%s.rotateX"%(negetive_jnt),
-                    f=1)
-    
-    cmd.connectAttr( "%s.rotateY"%(rolectl),
-                     "%s.rotateY"%(jnts[0][0]+'_Indie_Jnt'), f=1)
-    attr_name='Toe_Role'
-    attrnode=cmd.addAttr(rolectl, ln=attr_name, at = "double",
-                 dv=0, keyable = True)
-    cmd.connectAttr( "%s.%s"%(rolectl,attr_name),
-                     "%s.rotateZ"%(jnts[0][0]+'_Indie_Jnt'), f=1)
-
-def Foot_Rig(name_array=[],forward_axis='',up_axis='',
-             mirror_axis='',locators=[],
-             role_ctl='',fk_ctl=''):
-    fk_ctl1=cmd.duplicate(fk_ctl)
-    fk_ctl2=cmd.duplicate(fk_ctl1)
-    role_ctl1=cmd.duplicate(role_ctl)[0]
-    role_ctl1=cmd.rename(role_ctl1,'L_Role_Ctl')
-    role_ctl2=cmd.duplicate(role_ctl1)
-    role_ctl2=cmd.rename(role_ctl2,'R_Role_Ctl')
-    gp1=cmd.group(n=role_ctl1+'_Gp',a=1,w=1,em=1)
-    gp2=cmd.group(n=role_ctl2+'_Gp',a=1,w=1,em=1)
-    cmd.parent(role_ctl1,gp1)
-    cmd.parent(role_ctl2,gp2)
-    cmd.move(15,5,0,gp1)
-    cmd.move(-15,5,0,gp2)
-    L_Jnt=Create_Joints(locators,name_array,prefix='L_',suffix='_Jnt')
-    dummy_jnt_orient=[L_Jnt[5],L_Jnt[7]]
-    Joint_Orienting(forward_axis=forward_axis,
-                    world_up_axis=up_axis,jnts=dummy_jnt_orient,
-                    based_on_object=0,
-                    based_on_world=1)
-    cmd.delete(all=1,ch=1)
-    cmd.parent(L_Jnt[6],L_Jnt[4])
-    cmd.parent(L_Jnt[4],L_Jnt[3])
-    cmd.parent(L_Jnt[5],L_Jnt[3])
-    cmd.parent(L_Jnt[3],L_Jnt[1])
-    cmd.parent(L_Jnt[1],L_Jnt[2])
-    cmd.parent(L_Jnt[2],L_Jnt[0])
-    cmd.delete(all=1,ch=1)
-    Miror_Joints(jnt=L_Jnt[0],Behavoir=1,
-                       last_prefix='L_',new_prefix='R_',
-                       Axis=mirror_axis)
-    R_Jnt=[]
-    for i,jnt in enumerate(L_Jnt):
-        R_Jnt.append(str(jnt).replace('L_','R_'))
-    cmd.delete(all=1,ch=1)
-    L_fk_jnt=[L_Jnt[7]]
-    R_fk_jnt=[R_Jnt[7]]
-    Fk_Setup(L_fk_jnt,fk_ctl1)
-    cmd.delete(all=1,ch=1)
-    Fk_Setup(R_fk_jnt,fk_ctl2)
-    cmd.delete(all=1,ch=1)
-    cmd.parent(L_Jnt[7]+'_Fk_Ctl_Gp',L_Jnt[5])
-    cmd.parent(R_Jnt[7]+'_Fk_Ctl_Gp',R_Jnt[5])
-    Foot_Role_Setup(jnts=L_Jnt,rolectl=role_ctl1)
-    cmd.delete(all=1,ch=1)
-    Foot_Role_Setup(jnts=R_Jnt,rolectl=role_ctl2)
-
-
 
 def Foot_Role_SetupV2(jnts=[],rolectl=''):
     left_attr='Inner_Rotate'
@@ -1043,12 +905,10 @@ def Foot_Role_SetupV2(jnts=[],rolectl=''):
     cmd.delete(all=1,ch=1)
     blend_role_up='Blend_Role_Up'
     Make_Attribute(ctl=rolectl,at_type="double",Attr_name=blend_role_up,min=0,max=1)
-
     blend_degree='Blend_Degree'
     blend_deg=60
     Make_Attribute(ctl=rolectl,at_type="double",Attr_name=blend_degree,min=0,max=blend_deg,def_vall=30)
     cmd.delete(all=1,ch=1)
-    
     positive_jnt=jnts[0]
     negetive_jnt=jnts[1]
     node=cmd.createNode('condition',n=rolectl+'_CND')
@@ -1154,12 +1014,10 @@ def Foot_RigV2(name_array=[],mirror_axis='',locators=[],role_ctl='',fk_ctl='',fo
     role_ctl1=cmd.rename(role_ctl1,'L_%s_RoleV2_Ctl'%(suffix))
     role_ctl2=cmd.duplicate(role_ctl1)
     role_ctl2=cmd.rename(role_ctl2,'R_%s_RoleV2_Ctl'%(suffix))
-
     fk_ctl1=cmd.duplicate(fk_ctl)[0]
     fk_ctl1=cmd.rename(fk_ctl1,'L_Finger_%s_Ctl'%(suffix))
     fk_ctl2=cmd.duplicate(fk_ctl1)
     fk_ctl2=cmd.rename(fk_ctl2,'R_Finger_%s_Ctl'%(suffix))
-
     gp1=cmd.group(n=role_ctl1+'_Gp',a=1,w=1,em=1)
     gp2=cmd.group(n=role_ctl2+'_Gp',a=1,w=1,em=1)
     cmd.parent(role_ctl1,gp1)
@@ -1198,29 +1056,14 @@ def Foot_RigV2(name_array=[],mirror_axis='',locators=[],role_ctl='',fk_ctl='',fo
     Fk_Setup(L_fk_jnt,fk_ctl1,1,target='L_foot_'+suffix)
     cmd.delete(all=1,ch=1)
     Fk_Setup(R_fk_jnt,fk_ctl2,1,target='R_foot_'+suffix)
-
     cmd.parent('%s_Fk_Ctl_Gp'%(L_Jnt[6]),L_Jnt[5])
     cmd.orientConstraint(L_Jnt[3],'%s_Fk_Ctl_Gp'%(L_Jnt[6]),mo=1)
     cmd.parent('%s_Fk_Ctl_Gp'%(R_Jnt[6]),R_Jnt[5])
     cmd.orientConstraint(R_Jnt[3],'%s_Fk_Ctl_Gp'%(R_Jnt[6]),mo=1)
-
     cmd.delete(all=1,ch=1)
     cmd.select(cl=1)
-    Hid_Joints(jnts=L_Jnt)
-    Hid_Joints(jnts=R_Jnt)
-    
-
-def Feets():
-    names=['Left','Heel','Right','Dummy','Tip','Indie',
-           'Ankle','Indie_end']
-    Foot_Locators=cmd.listRelatives('FootRole_loc_gp',c=1)
-    selection=cmd.ls(sl=1)
-    role_ctl=selection[0]
-    fk_tip_ctl=selection[1]
-    cmd.delete(all=1,ch=1)
-    Foot_Rig(name_array=names,forward_axis='X',up_axis='Z',
-             mirror_axis='YZ',locators=Foot_Locators,
-             role_ctl=role_ctl,fk_ctl=fk_tip_ctl)
+    Hide_Joints(jnts=L_Jnt)
+    Hide_Joints(jnts=R_Jnt)
 
 def Feets_V2():
     names=['Left','Right','Heel','Toe','Middle','Ankel','Finger','Finger_End']
@@ -1228,10 +1071,8 @@ def Feets_V2():
     #fk=p2
     part_1='_P1'
     part_2='_P2'
-
     p1_names=[jnt+part_1 for jnt in names]
     p2_names=[jnt+part_2 for jnt in names]
-
     Foot_Locators=cmd.listRelatives('FootRoleV2_loc_gp',c=1)
     Foot_Locators.append(Foot_Locators[4])
     Foot_Locators.append(Foot_Locators[3])
@@ -1240,21 +1081,16 @@ def Feets_V2():
     fk_ctl=selection[1]
     cmd.delete(all=1,ch=1)
     #last f rotation in last code mantain was Z upw is Y
-
     Foot_RigV2(name_array=p1_names,mirror_axis='YZ',locators=Foot_Locators,
              role_ctl=role_ctl,fk_ctl=fk_ctl,forward_axis='X',
                     world_up_axis='Z')
-    
     Foot_RigV2(name_array=p2_names,mirror_axis='YZ',locators=Foot_Locators,
              role_ctl=role_ctl,fk_ctl=fk_ctl,forward_axis='X',
                     world_up_axis='Z')
-    
     tmp_l_jnt=cmd.duplicate('L_Ankel_P1_Jnt',rc=1)
     tmp_r_jnt=cmd.duplicate('R_Ankel_P1_Jnt',rc=1)
     L_Jnt=[]
     R_Jnt=[]
-    print(tmp_l_jnt)
-    print(tmp_r_jnt)
     L_Jnt.append(tmp_l_jnt[0])
     cmd.delete(tmp_l_jnt[1])
     R_Jnt.append(tmp_r_jnt[0])
@@ -1264,13 +1100,28 @@ def Feets_V2():
         R_Jnt[i]=cmd.rename(R_Jnt[i],str(R_Jnt[i]).replace('_P1_Jnt1','_Jnt'))
     cmd.parent(L_Jnt[0],w=1)
     cmd.parent(R_Jnt[0],w=1)
+    tmp_ljnt=cmd.duplicate('L_Finger_P1_Jnt',rc=1)
+    tmp_rjnt=cmd.duplicate('R_Finger_P1_Jnt',rc=1)
+    cmd.delete(tmp_ljnt[2])
+    cmd.delete(tmp_ljnt[3])
+    cmd.delete(tmp_ljnt[4])
+    cmd.delete(tmp_ljnt[5])
+    cmd.delete(tmp_rjnt[2])
+    cmd.delete(tmp_rjnt[3])
+    cmd.delete(tmp_rjnt[4])
+    cmd.delete(tmp_rjnt[5])
+    cmd.parent(tmp_ljnt[0],L_Jnt[0])
+    cmd.parent(tmp_rjnt[0],R_Jnt[0])
+    L_Jnt.append(cmd.rename(tmp_ljnt[0],str(tmp_ljnt[0]).replace('_P1_Jnt1','_Jnt')))
+    L_Jnt.append(cmd.rename(tmp_ljnt[1],str(tmp_ljnt[1]).replace('_P1_Jnt1','_Jnt')))
+    R_Jnt.append(cmd.rename(tmp_rjnt[0],str(tmp_rjnt[0]).replace('_P1_Jnt1','_Jnt')))
+    R_Jnt.append(cmd.rename(tmp_rjnt[1],str(tmp_rjnt[1]).replace('_P1_Jnt1','_Jnt')))
     Show_Joints(L_Jnt)
     Show_Joints(R_Jnt)
     L_P2_Jnt=[str(j).replace('_Jnt','_P1_Jnt') for j in L_Jnt]
     R_P2_Jnt=[str(j).replace('_Jnt','_P1_Jnt') for j in R_Jnt]
     L_P1_Jnt=[str(j).replace('_Jnt','_P2_Jnt') for j in L_Jnt]
     R_P1_Jnt=[str(j).replace('_Jnt','_P2_Jnt') for j in R_Jnt]
-
     l_p2_gp=cmd.group(n='L_FootRole_P2_Gp',w=1,em=1)
     cmd.parent('L_P2_RoleV2_Ctl_Gp','L_Left_P2_Jnt',l_p2_gp)
     r_p2_gp=cmd.group(n='R_FootRole_P2_Gp',w=1,em=1)
@@ -1287,8 +1138,6 @@ def Feets_V2():
     cmd.parent(r_p1_gp,r_footrole_gp)
     IK2FKFootRole(jnts=L_Jnt,fk_jnt=L_P2_Jnt,ik_jnt=L_P1_Jnt,blend_ctl='L_Leg_ik2fk',blender_name='Leg')
     IK2FKFootRole(jnts=R_Jnt,fk_jnt=R_P2_Jnt,ik_jnt=R_P1_Jnt,blend_ctl='R_Leg_ik2fk',blender_name='Leg')
-
-
 
 def Clavical_Rig():
     name=['Clavical']
@@ -1337,7 +1186,6 @@ def Twister_Rig(Twister_Name='',Twst_jnt_count=3,parent_jnt='',orient_jnt='',fir
     #lt==>last Twister
     #bt==>between Twister
     #oreint first and last Twister jnts ft=world oreint  lt=first_jnt
-
     #parent them together (twister jnts)
     for i,jnt in enumerate(Twsiter_jnt):
         if i==0:
@@ -1409,15 +1257,12 @@ def Create_Legs_Twisters():
     Twister_Rig(Twister_Name='Leg_Twister',Twst_jnt_count=5,
             parent_jnt='C_Pelvise_Jnt',orient_jnt='L_Tigh_Jnt',
             first_jnt='L_Leg_Jnt',last_jnt='L_Tigh_Jnt',radius=2)
-
     Twister_Rig(Twister_Name='Leg_Twister',Twst_jnt_count=5,
             parent_jnt='C_Pelvise_Jnt',orient_jnt='R_Tigh_Jnt',
             first_jnt='R_Leg_Jnt',last_jnt='R_Tigh_Jnt',radius=2)
-
     Twister_Rig(Twister_Name='Ankle_Twister',Twst_jnt_count=5,
             parent_jnt='L_Foot_Jnt',orient_jnt='L_Tigh_Jnt',
             first_jnt='L_Foot_Jnt',last_jnt='L_Tigh_Jnt',radius=4)
-
     Twister_Rig(Twister_Name='Ankle_Twister',Twst_jnt_count=5,
             parent_jnt='R_Foot_Jnt',orient_jnt='R_Tigh_Jnt',
             first_jnt='R_Foot_Jnt',last_jnt='R_Tigh_Jnt',radius=4)
@@ -1426,15 +1271,12 @@ def Create_Arms_Twisters():
     Twister_Rig(Twister_Name='Shoulder_Twister',Twst_jnt_count=5,
             parent_jnt='L_Clavical_Jnt',orient_jnt='L_Elbow_Jnt',
             first_jnt='L_Shoulder_Jnt',last_jnt='L_Elbow_Jnt',radius=2)
-
     Twister_Rig(Twister_Name='Wrist_Twister',Twst_jnt_count=5,
             parent_jnt='L_Wrist_Jnt',orient_jnt='L_Elbow_Jnt',
             first_jnt='L_Wrist_Jnt',last_jnt='L_Elbow_Jnt',radius=4)
-
     Twister_Rig(Twister_Name='Shoulder_Twister',Twst_jnt_count=5,
             parent_jnt='R_Clavical_Jnt',orient_jnt='R_Elbow_Jnt',
             first_jnt='R_Shoulder_Jnt',last_jnt='R_Elbow_Jnt',radius=2)
-
     Twister_Rig(Twister_Name='Wrist_Twister',Twst_jnt_count=5,
             parent_jnt='R_Wrist_Jnt',orient_jnt='R_Elbow_Jnt',
             first_jnt='R_Wrist_Jnt',last_jnt='R_Elbow_Jnt',radius=4)
@@ -1520,20 +1362,61 @@ def Set_Up_GPS():
     cmd.parent('L_Foot_ik_Jnt_RPS_IKH','L_Ankel_Jnt')
     cmd.parent('R_Foot_ik_Jnt_RPS_IKH','R_Ankel_Jnt')
 
+#1=ctl
+#2=w_loc
+#3=l_loc
+#dont name locators and enus the same as each other
+#how to use naming ===>wl='w' ll='l' or anything but not the same as enums attrs
+# Switch_Space(ctl=selection[0],world_sl=selection[1],local_sl=selection[2],attr_name="Switch"
+#             ,enums=['world','pelvise'],b_Snap=True,Do_It_On_Gp=True,auto_rotate=False)
+def Switch_Space(ctl='',world_sl='',local_sl='',attr_name='Space',enums=['World','Local'],
+                b_Snap=True,Do_It_On_Gp=True,auto_rotate=False):
+    gp=''
+    worker=''
+    if Do_It_On_Gp:
+        if(auto_rotate==True):
+            gp=ctl[0][0]+"_Finger_Gp"
+        else:
+            gp=cmd.listRelatives(ctl,p=1)
+        worker=gp
+    else:
+        worker=ctl
+    if worker:
+        Make_Attribute(ctl=ctl,at_type='enum',Attr_name=attr_name,enums=enums)
+        if(auto_rotate==True):
+            pc=cmd.orientConstraint(world_sl,local_sl,worker,mo= (not b_Snap))[0]
+        else:
+            pc=cmd.parentConstraint(world_sl,local_sl,worker,mo= (not b_Snap))[0]
+        cond_node=cmd.createNode('condition',n=ctl+'_CND')
+        cmd.setAttr('%s.operation'%(cond_node),0)
+        cmd.setAttr('%s.secondTerm'%(cond_node),0)
+        cmd.setAttr('%s.colorIfTrueR'%(cond_node),1)
+        cmd.setAttr('%s.colorIfTrueG'%(cond_node),0)
+        cmd.setAttr('%s.colorIfFalseR'%(cond_node),0)
+        cmd.setAttr('%s.colorIfFalseG'%(cond_node),1)
+        cmd.connectAttr ("%s.%s"%(ctl, attr_name),
+                             '%s.firstTerm'%(cond_node),f=1)
+        cmd.connectAttr ("%s.outColorR"%(cond_node),
+                             '%s.%sW0'%(pc,world_sl),f=1)
+        cmd.connectAttr ("%s.outColorG"%(cond_node),
+                              '%s.%sW1'%(pc,local_sl),f=1)      
+selection=cmd.ls(sl=1)
+Switch_Space(ctl=selection[0],world_sl=selection[1],local_sl=selection[2],attr_name="Auto_rotate"
+            ,enums=['Auto','World'],b_Snap=False,Do_It_On_Gp=True,auto_rotate=True)
 
-
+# selection=cmd.ls(sl=1)
 # Write_Leg_Loc_File()
 # Write_Hand_Loc_File()
-# Write_finger_Loc_File()
+# Write_finger_Loc_File()   
 # Write_FootRole_Loc_File()
 # Write_FootRoleV2_Loc_File()
 # Write_Clavical_Loc_File()
 
 # Init_All_Locs()
 # Hand_Rig()
-# Leg_Rig()
-Feets_V2()
-# Clavical_Rig()
 # All_Fingers_Rig()
+# Leg_Rig()
+# Feets_V2()
+# Clavical_Rig()
 # Create_All_Twisters()
 # Set_Up_GPS()
