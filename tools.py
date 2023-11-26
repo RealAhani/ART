@@ -250,6 +250,11 @@ def Create_IKH(ik_jnts=[],ctl=[],ik_type='ikRPS',start_ik=0,end_ik=-1,master_ctl
         last=ik_jnts[end_ik]
         ikhandle=cmd.ikHandle(sj=first,ee=last,n=ik_jnts[2]+'_RPS_IKH',sol='ikRPsolver')[0]
         cmd.parent(ikhandle,ikh_ctl)
+
+        ########attention this create a bug with ik pin on wrist joint and create 180 degree rotation on ikh
+        #### the reason is master ctl ik and ikhctl are have 180 degree diffrrent with ik_jnt after that pin lock ik is created 
+        #### so i desable the blew line to ignore this bug
+        ### just turn on axis dispaly on L and RR jnts to see the bug
         cmd.orientConstraint(ikh_ctl,ik_jnts[2],mo=1)
         cmd.setAttr('%s.visibility'%ikhandle,0)
         Create_PoleVector(ik_jnts,ikpv_ctl,ikhandle,master_ctl,is_advance)
@@ -354,6 +359,18 @@ def Create_Lock_PV(ctl='',low_dis_ctl_node='',up_dis_ctl_node='',master_gp_name=
     cmd.connectAttr('%s.scaleX'%(master_gp_name),'%s.input2Y'%(scalecpmponsate_MD_Node), f=1)
     cmd.connectAttr('%s.outputX'%(scalecpmponsate_MD_Node),'%s.translateX'%(mid_jnt), f=1)
     cmd.connectAttr('%s.outputY'%(scalecpmponsate_MD_Node),'%s.translateX'%(end_jnt), f=1)
+    #if we use mirror on L side joint to R side and use also mirror base on behaviour we should negate the final result to avoid any 180 deg rotation on R_leg_jnt
+    if ctl[0][0]=="R" or ctl[0][0]=='r':
+        Negate_R_MD_Node=cmd.createNode('multiplyDivide',n="R_"+target+'Negate_Res_MD')
+        cmd.setAttr('%s.operation'%(Negate_R_MD_Node),1)
+        cmd.setAttr('%s.input2X'%(Negate_R_MD_Node),-1)
+        cmd.setAttr('%s.input2Y'%(Negate_R_MD_Node),-1)
+        cmd.connectAttr('%s.outputX'%(scalecpmponsate_MD_Node),'%s.input1X'%(Negate_R_MD_Node), f=1)
+        cmd.connectAttr('%s.outputY'%(scalecpmponsate_MD_Node),'%s.input1Y'%(Negate_R_MD_Node), f=1)
+        cmd.connectAttr('%s.outputX'%(Negate_R_MD_Node),'%s.translateX'%(mid_jnt), f=1)
+        cmd.connectAttr('%s.outputY'%(Negate_R_MD_Node),'%s.translateX'%(end_jnt), f=1)
+
+
 
 def Create_Slide_PV(ctl='',transform=[],transform_distination=[],target=''):
     Attr_name='Slide'
@@ -392,7 +409,6 @@ def Ik_Setup(ik_jnts=[],ctl=[],ik_type='ikRPS',target='default',start_ik=0,end_i
     master_gp_name='Master_'+ik_jnts[0]+gp_suffix
     master_gp=cmd.group(master_ctl,n=master_gp_name,a=1,w=1)
     Move_obj(master_gp,ik_jnts[0])
-    # cmd.makeIdentity(master_gp,apply=1,r=1,t=1)
     cmd.setAttr('%s.rotateOrder'%(master_ctl),cmd.getAttr('%s.rotateOrder'%(ik_jnts[0])))
     ikh_ctl=ctl[0]=cmd.rename(ctl[0],ik_jnts[-1]+ctl_suffix)
     ikh_gp=cmd.group(ctl[0],n=ik_jnts[-1]+gp_suffix,a=1,w=1)
@@ -401,12 +417,10 @@ def Ik_Setup(ik_jnts=[],ctl=[],ik_type='ikRPS',target='default',start_ik=0,end_i
     cmd.parent(ikh_gp,master_ctl)
     Create_IKH(ik_jnts=ik_jnts,ctl=ctl,ik_type=ik_type,start_ik=start_ik,end_ik=end_ik,master_ctl=master_ctl,is_advance=is_advance_ik)
     cmd.parentConstraint(master_ctl,ik_jnts[0],mo=0)
-    # # these functions order is important for create all streachy nudge pin slide nodes 
+    ########### these functions order is important for create all streachy nudge pin slide nodes 
     if is_advance_ik and ik_type=='ikRPS':
         pin_list=Create_Extra_Transform(ik_jnts=ik_jnts,prefix_name='Pin',master_gp=master_gp,target=target)
         slid_list=Create_Extra_Transform(ik_jnts=ik_jnts,prefix_name='Slide',master_gp=master_gp,target=target)
-        # print(pin_list)
-        # print(slid_list)
         full_ctl_distance_node=cmd.createNode('distanceBetween',n=target+'full_ctl_dis_DB')
         cmd.connectAttr('%s.worldMatrix[0]'%(master_ctl),'%s.inMatrix2'%(full_ctl_distance_node), f=1)
         cmd.connectAttr('%s.worldMatrix[0]'%(ikh_ctl),'%s.inMatrix1'%(full_ctl_distance_node), f=1)
@@ -1375,7 +1389,9 @@ def Switch_Space(ctl='',world_sl='',local_sl='',attr_name='Space',enums=['World'
     worker=''
     if Do_It_On_Gp:
         if(auto_rotate==True):
-            gp=ctl[0][0]+"_Finger_Gp"
+            print(ctl)
+            # gp=ctl[0][0]+"_Finger_Gp"
+            gp=ctl[0][0]+"_Arm_Gp"
         else:
             gp=cmd.listRelatives(ctl,p=1)
         worker=gp
@@ -1401,8 +1417,8 @@ def Switch_Space(ctl='',world_sl='',local_sl='',attr_name='Space',enums=['World'
         cmd.connectAttr ("%s.outColorG"%(cond_node),
                               '%s.%sW1'%(pc,local_sl),f=1)      
 selection=cmd.ls(sl=1)
-Switch_Space(ctl=selection[0],world_sl=selection[1],local_sl=selection[2],attr_name="Auto_rotate"
-            ,enums=['Auto','World'],b_Snap=False,Do_It_On_Gp=True,auto_rotate=True)
+Switch_Space(ctl=selection[0],world_sl=selection[1],local_sl=selection[2],attr_name="Space"
+            ,enums=['World','Wrist'],b_Snap=False,Do_It_On_Gp=True,auto_rotate=False )
 
 # selection=cmd.ls(sl=1)
 # Write_Leg_Loc_File()
@@ -1417,6 +1433,6 @@ Switch_Space(ctl=selection[0],world_sl=selection[1],local_sl=selection[2],attr_n
 # All_Fingers_Rig()
 # Leg_Rig()
 # Feets_V2()
-# Clavical_Rig()
+Clavical_Rig()
 # Create_All_Twisters()
 # Set_Up_GPS()
