@@ -204,7 +204,7 @@ def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl='',is_advance=False
     Array_check1D(ik_jnts,"Create_PoleVector")
     pv_ctl=cmd.rename(pv_ctl,ik_jnts[1]+'_PV_Ctl')
     pv_gp=cmd.group(pv_ctl,n=ik_jnts[1]+'_Pv_Gp',a=1,w=1)
-    # if is_advance==0:
+    ### if is_advance==0:
     p1=cmd.xform( ik_jnts[0], q=1, t=1,ws=1)
     p2=cmd.xform( ik_jnts[1], q=1, t=1,ws=1)
     p3=cmd.xform( ik_jnts[2], q=1, t=1,ws=1)
@@ -228,12 +228,12 @@ def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl='',is_advance=False
     Lock_Hide(pv_ctl,scale=1,visibility=1,rotate=1)
     if master_ctl!='':
         cmd.parent(pv_gp,master_ctl)
-    # else :
-    #     Move_obj(pv_gp,ik_jnts[1])
-    #     cmd.poleVectorConstraint(pv_ctl,ikh)
-    #     Lock_Hide(pv_ctl,scale=1,visibility=1,rotate=1)
-    #     if master_ctl!='':
-    #         cmd.parent(pv_gp,master_ctl)
+    #### else :
+    ####     Move_obj(pv_gp,ik_jnts[1])
+    ####     cmd.poleVectorConstraint(pv_ctl,ikh)
+    ####     Lock_Hide(pv_ctl,scale=1,visibility=1,rotate=1)
+    ####     if master_ctl!='':
+    ####         cmd.parent(pv_gp,master_ctl)
     cmd.setAttr('%s.rotateOrder'%(pv_ctl),cmd.getAttr('%s.rotateOrder'%(ik_jnts[1])))
 
 #ik handle 
@@ -439,6 +439,7 @@ def Ik_Setup(ik_jnts=[],ctl=[],ik_type='ikRPS',target='default',start_ik=0,end_i
     ik_gp=cmd.group(w=1,em=1,n=target+'_ik_Jnt_Gp')
     cmd.parent(ik_jnts[0],ik_gp)
     cmd.parent(ik_gp,master_gp)
+    Lock_Hide(master_ctl,scale=1,visibility=1)
     return master_gp
 
 def IK2FK(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',blender_name=''):
@@ -510,11 +511,11 @@ def IK2FK(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',blender_name=''):
             else:
                 negate=-1
         if blender_name=='Arm':
-            cmd.move(negate*25,35,0,blend_gp)
-            cmd.scale(7,7,7,blend_gp)
+            cmd.move(negate*11,20,0,blend_gp)
+            cmd.scale(0.5,0.5,0.5,blend_gp)
         elif blender_name=='Leg':
-            cmd.move(negate*15,8,0,blend_gp)
-            cmd.scale(5,5,5,blend_gp)
+            cmd.move(negate*6,1,0,blend_gp)
+            cmd.scale(0.5,0.5,0.5,blend_gp)
         elif blender_name=='Finger' and 'pinky_1' in jnts[0]:
             blend_gp=cmd.group(n=blend_ctl+'_Gp',a=1,w=1,em=1)
             cmd.parent(blend_ctl,blend_gp)
@@ -523,8 +524,8 @@ def IK2FK(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',blender_name=''):
                 negate=1
             else:
                 negate=-1
-            cmd.move(negate*15,15,0,blend_gp)
-            cmd.scale(1.5,1.5,1.5,blend_gp)
+            cmd.move(negate*13,20,0,blend_gp)
+            cmd.scale(0.3,0.3,0.3,blend_gp)
         Lock_Hide(blend_ctl,scale=1,rotate=1,translate=1,visibility=1)
 
 def IK2FKFootRole(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',blender_name=''):
@@ -685,6 +686,11 @@ def Create_loc(loc_poses=[],name=''):
             cmd.scale(0.2,0.2,0.2,loc,xyz=1,)
             cmd.parent(loc,loc_gp)
 
+def Ceate_Locator_at_position(name='',obj=''):
+    loc=cmd.spaceLocator(n=name)
+    Move_obj(loc,obj)
+    return loc
+
 #Dont use this func
 def ReadFile(file_path='',name=''):
     loc_arr=[]
@@ -826,6 +832,7 @@ def Finger_Rig(name_array=[],forward_axis='',up_axis='',mirror_axis=''
         R_jnt_gp="R_Finger_Jnt_Gp"
         R_fk_gp="R_Finger_Fk_Gp"
         R_ik_gp="R_Finger_Ik_Gp"
+
     ctls_ik1=[cmd.duplicate(ik_ctl)]
     ctls_ik2=[cmd.duplicate(ik_ctl)]
     fk_ctl1=cmd.duplicate(fk_ctl)
@@ -862,15 +869,24 @@ def Finger_Rig(name_array=[],forward_axis='',up_axis='',mirror_axis=''
     cmd.parent(L_Jnt[0],L_jnt_gp)
     cmd.parent(R_jnt[0],R_jnt_gp)
 
-def All_Fingers_Rig():
+def All_Fingers_Rig(blend_ctl='',fk_ctl='',ik_ctl=''):
     Fingers_Locators=cmd.listRelatives('Finger_loc_gp',c=1)
-    selection=cmd.ls(sl=1)
-    blend_ctl1=cmd.duplicate(selection[0])
+    blend_ctl1=cmd.duplicate(blend_ctl)
     blend_ctl2=cmd.duplicate(blend_ctl1)
     blend_ctl1 = cmd.rename(blend_ctl1,'L_Finger_ik2fk')
     blend_ctl2 = cmd.rename(blend_ctl2,'R_Finger_ik2fk')
-    fk_ctl=selection[1]
-    ik_ctl=selection[2]
+    l_wrist_ctl=cmd.duplicate(fk_ctl)[0]
+    r_wrist_ctl=cmd.duplicate(fk_ctl)[0]
+    cmd.scale(0.6,0.6,0.6,l_wrist_ctl)
+    cmd.scale(0.6,0.6,0.6,r_wrist_ctl)
+    cmd.makeIdentity(l_wrist_ctl,apply=1,s=1)
+    cmd.makeIdentity(r_wrist_ctl,apply=1,s=1)
+    fk_ctl=fk_ctl
+    ik_ctl=ik_ctl
+    cmd.scale(0.2,0.2,0.2,ik_ctl)
+    cmd.scale(0.3,0.3,0.3,fk_ctl)
+    cmd.makeIdentity(ik_ctl,apply=1,s=1)
+    cmd.makeIdentity(fk_ctl,apply=1,s=1)
     cmd.delete(all=1,ch=1)
     thumb_jnt=['thumb_1','thumb_2','thumb_3','thumb_4']
     thumb_locs=[Fingers_Locators[0],Fingers_Locators[1],Fingers_Locators[2],Fingers_Locators[3]]
@@ -897,6 +913,28 @@ def All_Fingers_Rig():
     Finger_Rig(name_array=pinky_jnt,forward_axis='X',up_axis='Z',mirror_axis='YZ',
               orient_obj=1,orient_world=0,ik_type='ikSCS',blender_name='Finger',
               locators=pinky_locs,blend_ctl1=blend_ctl1,blend_ctl2=blend_ctl2,fk_ctl=fk_ctl,ik_ctl=ik_ctl,start_ik=1,end_ik=-1)
+    l_wrist_ctl_gp=cmd.group(n='l_wrist_ctl_gp',w=1,em=1)
+    cmd.parent(l_wrist_ctl,l_wrist_ctl_gp)
+    Move_obj(l_wrist_ctl_gp,'L_Wrist_Jnt')
+    r_wrist_ctl_gp=cmd.group(n='r_wrist_ctl_gp',w=1,em=1)
+    cmd.parent(r_wrist_ctl,r_wrist_ctl_gp)
+    Move_obj(r_wrist_ctl_gp,'R_Wrist_Jnt')
+    cmd.parent(l_wrist_ctl_gp,'L_Finger_Gp')
+    cmd.parent(r_wrist_ctl_gp,'R_Finger_Gp')
+    cmd.parent('L_Finger_Fk_Gp',l_wrist_ctl)
+    cmd.parent('L_Finger_Ik_Gp',l_wrist_ctl)
+    cmd.parent('L_Finger_Jnt_Gp',l_wrist_ctl)
+    cmd.parent('L_Finger_ik2fk_Gp',l_wrist_ctl)
+    cmd.parent('R_Finger_Fk_Gp',r_wrist_ctl)
+    cmd.parent('R_Finger_Ik_Gp',r_wrist_ctl)
+    cmd.parent('R_Finger_Jnt_Gp',r_wrist_ctl)
+    cmd.parent('R_Finger_ik2fk_Gp',r_wrist_ctl)
+    cmd.parent('L_Finger_Gp','L_Wrist_Jnt')
+    cmd.parent('R_Finger_Gp','R_Wrist_Jnt')
+
+
+    
+    
 
 def Foot_Role_SetupV2(jnts=[],rolectl=''):
     left_attr='Inner_Rotate'
@@ -1036,6 +1074,8 @@ def Foot_RigV2(name_array=[],mirror_axis='',locators=[],role_ctl='',fk_ctl='',fo
     gp2=cmd.group(n=role_ctl2+'_Gp',a=1,w=1,em=1)
     cmd.parent(role_ctl1,gp1)
     cmd.parent(role_ctl2,gp2)
+    cmd.scale(0.8,0.8,0.8,gp1)
+    cmd.scale(0.8,0.8,0.8,gp2)
     cmd.move(4,0,0,gp1)
     cmd.move(-4,0,0,gp2)
     L_Jnt=Create_Joints(locators,name_array,prefix='L_',suffix='_Jnt')
@@ -1079,10 +1119,10 @@ def Foot_RigV2(name_array=[],mirror_axis='',locators=[],role_ctl='',fk_ctl='',fo
     Hide_Joints(jnts=L_Jnt)
     Hide_Joints(jnts=R_Jnt)
 
-def Feets_V2():
+def Feets_V2(role_ctl='',fk_ctl=''):
     names=['Left','Right','Heel','Toe','Middle','Ankel','Finger','Finger_End']
-    #ik=p1
-    #fk=p2
+    #######ik=p1
+    ########fk=p2
     part_1='_P1'
     part_2='_P2'
     p1_names=[jnt+part_1 for jnt in names]
@@ -1090,11 +1130,10 @@ def Feets_V2():
     Foot_Locators=cmd.listRelatives('FootRoleV2_loc_gp',c=1)
     Foot_Locators.append(Foot_Locators[4])
     Foot_Locators.append(Foot_Locators[3])
-    selection=cmd.ls(sl=1)
-    role_ctl=selection[0]
-    fk_ctl=selection[1]
+    role_ctl=role_ctl
+    fk_ctl=fk_ctl
     cmd.delete(all=1,ch=1)
-    #last f rotation in last code mantain was Z upw is Y
+    ##########last f rotation in last code mantain was Z upw is Y
     Foot_RigV2(name_array=p1_names,mirror_axis='YZ',locators=Foot_Locators,
              role_ctl=role_ctl,fk_ctl=fk_ctl,forward_axis='X',
                     world_up_axis='Z')
@@ -1153,11 +1192,11 @@ def Feets_V2():
     IK2FKFootRole(jnts=L_Jnt,fk_jnt=L_P2_Jnt,ik_jnt=L_P1_Jnt,blend_ctl='L_Leg_ik2fk',blender_name='Leg')
     IK2FKFootRole(jnts=R_Jnt,fk_jnt=R_P2_Jnt,ik_jnt=R_P1_Jnt,blend_ctl='R_Leg_ik2fk',blender_name='Leg')
 
-def Clavical_Rig():
+def Clavical_Rig(ctl=''):
     name=['Clavical']
     clavical_Locator=cmd.listRelatives('Clavical_loc_gp',c=1)
-    fk_clav_ctl1=selection=cmd.ls(sl=1)
-    fk_clav_ctl2=cmd.duplicate(selection[0])
+    fk_clav_ctl1=cmd.duplicate(ctl)
+    fk_clav_ctl2=cmd.duplicate(fk_clav_ctl1)
     fk_clav_ctl1 = cmd.rename(fk_clav_ctl1,'L_Clavical_fk')
     fk_clav_ctl2 = cmd.rename(fk_clav_ctl2,'R_Clavical_fk')
     cmd.delete(all=1,ch=1)
@@ -1165,9 +1204,9 @@ def Clavical_Rig():
     cmd.delete(all=1,ch=1)
     R_jnt=Miror_Joints(jnt=L_Jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis='YZ')
     cmd.delete(all=1,ch=1)
-    Fk_Setup(L_Jnt,fk_clav_ctl1,1)
+    Fk_Setup(L_Jnt,fk_clav_ctl1,1,target='L_Clavical')
     cmd.delete(all=1,ch=1)
-    Fk_Setup(R_jnt,fk_clav_ctl2,1)
+    Fk_Setup(R_jnt,fk_clav_ctl2,1,target='R_Clavical')
     cmd.delete(all=1,ch=1)
 
 def Twister_Rig(Twister_Name='',Twst_jnt_count=3,parent_jnt='',orient_jnt='',first_jnt='',last_jnt='',radius=''):
@@ -1299,83 +1338,6 @@ def Create_All_Twisters():
     Create_Arms_Twisters()
     Create_Legs_Twisters()
 
-def Set_Up_GPS():
-    cmd.parent('L_Shoulder_Jnt','L_Clavical_Jnt')
-    cmd.parent('L_Shoulder_ik_Jnt','L_Clavical_Jnt')
-    cmd.parent('L_Shoulder_fk_Jnt','L_Clavical_Jnt')
-    cmd.parent('L_Shoulder_fk_Jnt_Fk_Ctl_Gp','L_Clavical_Jnt')
-    cmd.parent('R_Shoulder_Jnt','R_Clavical_Jnt')
-    cmd.parent('R_Shoulder_ik_Jnt','R_Clavical_Jnt')
-    cmd.parent('R_Shoulder_fk_Jnt','R_Clavical_Jnt')
-    cmd.parent('R_Shoulder_fk_Jnt_Fk_Ctl_Gp','R_Clavical_Jnt')
-    cmd.parent('L_Elbow_ik_Jnt_Pv_Gp','L_L_Shoulder_ik_Jnt_Arm_ik')
-    cmd.parent('R_Elbow_ik_Jnt_Pv_Gp','R_R_Shoulder_ik_Jnt_Arm_ik')
-    cmd.parent('L_L_Shoulder_ik_Jnt_Arm_ik','L_Clavical_Jnt')
-    cmd.parent('R_R_Shoulder_ik_Jnt_Arm_ik','R_Clavical_Jnt')
-    cmd.parent('L_thumb_1_Jnt','L_Wrist_Jnt')
-    cmd.parent('L_thumb_1_ik_Jnt','L_Wrist_Jnt')
-    cmd.parent('L_thumb_1_fk_Jnt','L_Wrist_Jnt')
-    cmd.parent('L_index_1_Jnt','L_Wrist_Jnt')
-    cmd.parent('L_index_1_ik_Jnt','L_Wrist_Jnt')
-    cmd.parent('L_index_1_fk_Jnt','L_Wrist_Jnt')
-    cmd.parent('L_middle1_Jnt','L_Wrist_Jnt')
-    cmd.parent('L_middle1_ik_Jnt','L_Wrist_Jnt')
-    cmd.parent('L_middle1_fk_Jnt','L_Wrist_Jnt')
-    cmd.parent('L_ring_1_Jnt','L_Wrist_Jnt')
-    cmd.parent('L_ring_1_ik_Jnt','L_Wrist_Jnt')
-    cmd.parent('L_ring_1_fk_Jnt','L_Wrist_Jnt')
-    cmd.parent('L_pinky_1_Jnt','L_Wrist_Jnt')
-    cmd.parent('L_pinky_1_ik_Jnt','L_Wrist_Jnt')
-    cmd.parent('L_pinky_1_fk_Jnt','L_Wrist_Jnt')
-    cmd.parent('R_thumb_1_Jnt','R_Wrist_Jnt')
-    cmd.parent('R_thumb_1_ik_Jnt','R_Wrist_Jnt')
-    cmd.parent('R_thumb_1_fk_Jnt','R_Wrist_Jnt')
-    cmd.parent('R_index_1_Jnt','R_Wrist_Jnt')
-    cmd.parent('R_index_1_ik_Jnt','R_Wrist_Jnt')
-    cmd.parent('R_index_1_fk_Jnt','R_Wrist_Jnt')
-    cmd.parent('R_middle1_Jnt','R_Wrist_Jnt')
-    cmd.parent('R_middle1_ik_Jnt','R_Wrist_Jnt')
-    cmd.parent('R_middle1_fk_Jnt','R_Wrist_Jnt')
-    cmd.parent('R_ring_1_Jnt','R_Wrist_Jnt')
-    cmd.parent('R_ring_1_ik_Jnt','R_Wrist_Jnt')
-    cmd.parent('R_ring_1_fk_Jnt','R_Wrist_Jnt')
-    cmd.parent('R_pinky_1_Jnt','R_Wrist_Jnt')
-    cmd.parent('R_pinky_1_ik_Jnt','R_Wrist_Jnt')
-    cmd.parent('R_pinky_1_fk_Jnt','R_Wrist_Jnt')
-    cmd.parent('L_L_thumb_1_ik_Jnt_Finger_ik','L_Wrist_Jnt')
-    cmd.parent('L_L_index_1_ik_Jnt_Finger_ik','L_Wrist_Jnt')
-    cmd.parent('L_L_middle1_ik_Jnt_Finger_ik','L_Wrist_Jnt')
-    cmd.parent('L_L_ring_1_ik_Jnt_Finger_ik','L_Wrist_Jnt')
-    cmd.parent('L_L_pinky_1_ik_Jnt_Finger_ik','L_Wrist_Jnt')
-    cmd.parent('R_R_thumb_1_ik_Jnt_Finger_ik','R_Wrist_Jnt')
-    cmd.parent('R_R_index_1_ik_Jnt_Finger_ik','R_Wrist_Jnt')
-    cmd.parent('R_R_middle1_ik_Jnt_Finger_ik','R_Wrist_Jnt')
-    cmd.parent('R_R_ring_1_ik_Jnt_Finger_ik','R_Wrist_Jnt')
-    cmd.parent('R_R_pinky_1_ik_Jnt_Finger_ik','R_Wrist_Jnt')
-    cmd.parent('L_thumb_1_fk_Jnt_Fk_Ctl_Gp','L_Wrist_Jnt')
-    cmd.parent('L_index_1_fk_Jnt_Fk_Ctl_Gp','L_Wrist_Jnt')
-    cmd.parent('L_middle1_fk_Jnt_Fk_Ctl_Gp','L_Wrist_Jnt')
-    cmd.parent('L_ring_1_fk_Jnt_Fk_Ctl_Gp','L_Wrist_Jnt')
-    cmd.parent('L_pinky_1_fk_Jnt_Fk_Ctl_Gp','L_Wrist_Jnt')
-    cmd.parent('R_thumb_1_fk_Jnt_Fk_Ctl_Gp','R_Wrist_Jnt')
-    cmd.parent('R_index_1_fk_Jnt_Fk_Ctl_Gp','R_Wrist_Jnt')
-    cmd.parent('R_middle1_fk_Jnt_Fk_Ctl_Gp','R_Wrist_Jnt')
-    cmd.parent('R_ring_1_fk_Jnt_Fk_Ctl_Gp','R_Wrist_Jnt')
-    cmd.parent('R_pinky_1_fk_Jnt_Fk_Ctl_Gp','R_Wrist_Jnt')
-    cmd.parent('L_Tigh_ik_Jnt_Pv_Gp','L_L_Leg_ik_Jnt__ik')
-    cmd.parent('R_Tigh_ik_Jnt_Pv_Gp','R_R_Leg_ik_Jnt__ik')
-    cmd.parent('L_RoleV2_Ctl_Gp','L_L_Leg_ik_Jnt__ik')
-    cmd.parent('R_RoleV2_Ctl_Gp','R_R_Leg_ik_Jnt__ik')
-    dn=cmd.group(n='Dont_Touch',em=1,w=1)
-    cmd.parent('L_Finger_ik2fk_Gp',dn)
-    cmd.parent('R_Finger_ik2fk_Gp',dn)
-    cmd.parent('L_Arm_ik2fk_Gp',dn)
-    cmd.parent('R_Arm_ik2fk_Gp',dn)
-    cmd.parent('L_Left_Jnt','L_Foot_ik_Jnt_IK_Ctl')
-    cmd.parent('R_Left_Jnt','R_Foot_ik_Jnt_IK_Ctl')
-    cmd.parent('L_Foot_ik_Jnt_RPS_IKH','L_Ankel_Jnt')
-    cmd.parent('R_Foot_ik_Jnt_RPS_IKH','R_Ankel_Jnt')
-
 #1=ctl
 #2=w_loc
 #3=l_loc
@@ -1384,14 +1346,12 @@ def Set_Up_GPS():
 # Switch_Space(ctl=selection[0],world_sl=selection[1],local_sl=selection[2],attr_name="Switch"
 #             ,enums=['world','pelvise'],b_Snap=True,Do_It_On_Gp=True,auto_rotate=False)
 def Switch_Space(ctl='',world_sl='',local_sl='',attr_name='Space',enums=['World','Local'],
-                b_Snap=True,Do_It_On_Gp=True,auto_rotate=False):
+                b_Snap=True,Do_It_On_Gp=True,auto_rotate=False,gp_name=''):
     gp=''
     worker=''
     if Do_It_On_Gp:
         if(auto_rotate==True):
-            print(ctl)
-            # gp=ctl[0][0]+"_Finger_Gp"
-            gp=ctl[0][0]+"_Arm_Gp"
+            gp=gp_name
         else:
             gp=cmd.listRelatives(ctl,p=1)
         worker=gp
@@ -1416,9 +1376,131 @@ def Switch_Space(ctl='',world_sl='',local_sl='',attr_name='Space',enums=['World'
                              '%s.%sW0'%(pc,world_sl),f=1)
         cmd.connectAttr ("%s.outColorG"%(cond_node),
                               '%s.%sW1'%(pc,local_sl),f=1)      
-selection=cmd.ls(sl=1)
-Switch_Space(ctl=selection[0],world_sl=selection[1],local_sl=selection[2],attr_name="Space"
-            ,enums=['World','Wrist'],b_Snap=False,Do_It_On_Gp=True,auto_rotate=False )
+
+def Full_Legs():
+    selection=cmd.ls(sl=1)
+    Leg_Rig()
+    Feets_V2(role_ctl=selection[1],fk_ctl=selection[1])
+    cmd.parent('L_FootRole_P1_Gp','L_Foot_ik_Jnt_IK_Ctl')
+    cmd.parent('L_Foot_ik_Jnt_RPS_IKH','L_Ankel_P1_Jnt')
+    cmd.parent('R_FootRole_P1_Gp','R_Foot_ik_Jnt_IK_Ctl')
+    cmd.parent('R_Foot_ik_Jnt_RPS_IKH','R_Ankel_P1_Jnt')
+    cmd.parent('L_FootRole_P2_Gp','L_Tigh_fk_Jnt_FK_Ctl')
+    cmd.pointConstraint('L_Ankel_Jnt','L_Foot_fk_Jnt_Fk_Ctl_Gp',mo=1)
+    cmd.setAttr('L_Foot_fk_Jnt_Fk_Ctl_Gp.visibility',0)
+    cmd.parent('R_FootRole_P2_Gp','R_Tigh_fk_Jnt_FK_Ctl')
+    cmd.pointConstraint('R_Ankel_Jnt','R_Foot_fk_Jnt_Fk_Ctl_Gp',mo=1)
+    cmd.setAttr('R_Foot_fk_Jnt_Fk_Ctl_Gp.visibility',0)
+    cmd.delete('L_FootRole_Gp')
+    cmd.delete('R_FootRole_Gp')
+    cmd.parent('L_Ankel_Jnt','L_Tigh_Jnt')
+    cmd.parent('R_Ankel_Jnt','R_Tigh_Jnt')
+    cmd.parent('L_foot_P1_FK_Gp','L_FootRole_P1_Gp')
+    cmd.parent('L_foot_P2_FK_Gp','L_FootRole_P2_Gp')
+    cmd.parent('R_foot_P1_FK_Gp','R_FootRole_P1_Gp')
+    cmd.parent('R_foot_P2_FK_Gp','R_FootRole_P2_Gp')
+    cmd.parent('L_Leg_ik2fk_Gp','L_Foot_Jnt')
+    cmd.parent('R_Leg_ik2fk_Gp','R_Foot_Jnt')
+    l_loc_pel=Ceate_Locator_at_position(name='L_Pelvise_loc',obj='L_Leg_Jnt')[0]
+    l_loc_foot=Ceate_Locator_at_position(name='L_Foot_loc',obj='L_Foot_Jnt')[0]
+    r_loc_pel=Ceate_Locator_at_position(name='R_Pelvise_loc',obj='R_Leg_Jnt')[0]
+    r_loc_foot=Ceate_Locator_at_position(name='R_Foot_loc',obj='R_Foot_Jnt')[0]
+    l_loc_ctl=cmd.duplicate(selection[0])[0]
+    l_ctl_loc_gp=cmd.group(n='L_Loc_Ctl_Gp',w=1,em=1)
+    cmd.parent(l_loc_ctl,l_ctl_loc_gp)
+    Move_obj(l_ctl_loc_gp,l_loc_foot)
+    cmd.scale(0.3,0.3,0.3,l_ctl_loc_gp)
+    cmd.parent(l_loc_foot,l_loc_ctl)
+    cmd.parentConstraint(l_loc_ctl,l_loc_foot,mo=1)
+    r_loc_ctl=cmd.duplicate(selection[0])[0]
+    r_ctl_loc_gp=cmd.group(n='R_Loc_Ctl_Gp',w=1,em=1)
+    cmd.parent(r_loc_ctl,r_ctl_loc_gp)
+    Move_obj(r_ctl_loc_gp,r_loc_foot)
+    cmd.scale(0.3,0.3,0.3,r_ctl_loc_gp)
+    cmd.parent(r_loc_foot,r_loc_ctl)
+    cmd.parentConstraint(r_loc_ctl,r_loc_foot,mo=1)
+    cmd.parent(l_loc_pel,'Master_L_Leg_ik_Jnt_IK_Ctl')
+    cmd.parent(l_ctl_loc_gp,'Master_L_Leg_ik_Jnt_Ik_Ctl_Gp')
+    cmd.parent(r_loc_pel,'Master_R_Leg_ik_Jnt_IK_Ctl')
+    cmd.parent(r_ctl_loc_gp,'Master_R_Leg_ik_Jnt_Ik_Ctl_Gp')
+    Switch_Space(ctl='L_Foot_ik_Jnt_IK_Ctl',world_sl=l_loc_pel,local_sl=l_loc_foot,attr_name="Space_Switch"
+            ,enums=['World','foot'],b_Snap=False,Do_It_On_Gp=True,auto_rotate=False )
+    Switch_Space(ctl='R_Foot_ik_Jnt_IK_Ctl',world_sl=r_loc_pel,local_sl=r_loc_foot,attr_name="Space_Switch"
+            ,enums=['World','foot'],b_Snap=False,Do_It_On_Gp=True,auto_rotate=False )
+    l_gp=cmd.group(n='L_Leg_Gp',w=1,em=1)
+    cmd.parent('L_Leg_Jnt',l_gp)
+    cmd.parent('L_Leg_FK_Gp',l_gp)
+    cmd.parent('Master_L_Leg_ik_Jnt_Ik_Ctl_Gp',l_gp)
+    r_gp=cmd.group(n='R_Leg_Gp',w=1,em=1)
+    cmd.parent('R_Leg_Jnt',r_gp)
+    cmd.parent('R_Leg_FK_Gp',r_gp)
+    cmd.parent('Master_R_Leg_ik_Jnt_Ik_Ctl_Gp',r_gp)
+    cmd.setAttr('%s.visibility'%(l_loc_foot),0)
+    cmd.setAttr('%s.visibility'%(r_loc_foot),0)
+    cmd.setAttr('%s.visibility'%(l_loc_pel),0)
+    cmd.setAttr('%s.visibility'%(r_loc_pel),0)
+    cmd.connectAttr('L_Foot_ik_Jnt_IK_Ctl.Space_Switch','%s.visibility'%(l_loc_ctl))
+    cmd.connectAttr('R_Foot_ik_Jnt_IK_Ctl.Space_Switch','%s.visibility'%(r_loc_ctl))
+    Lock_Hide(l_loc_ctl,scale=1,visibility=1)
+    Lock_Hide(r_loc_ctl,scale=1,visibility=1)
+
+
+def Full_Hands():
+    selection=cmd.ls(sl=1)
+    Hand_Rig()
+    cmd.group(n='L_Arm_GP',w=1,em=1)
+    cmd.group(n='R_Arm_GP',w=1,em=1)
+    cmd.parent('L_Shoulder_Jnt','L_Arm_GP')
+    cmd.parent('L_Arm_FK_Gp','L_Arm_GP')
+    cmd.parent('Master_L_Shoulder_ik_Jnt_Ik_Ctl_Gp','L_Arm_GP')
+    cmd.parent('R_Shoulder_Jnt','R_Arm_GP')
+    cmd.parent('R_Arm_FK_Gp','R_Arm_GP')
+    cmd.parent('Master_R_Shoulder_ik_Jnt_Ik_Ctl_Gp','R_Arm_GP')
+    cmd.parent('L_Arm_ik2fk_Gp','L_Wrist_Jnt')
+    cmd.parent('R_Arm_ik2fk_Gp','R_Wrist_Jnt')
+    Clavical_Rig(ctl=selection[1])
+    cmd.parent('L_Arm_GP','L_Clavical_Jnt')
+    cmd.parent('R_Arm_GP','R_Clavical_Jnt')
+
+    L_arm_p=cmd.xform('L_Shoulder_Jnt', q=1, t=1,ws=1)
+    R_arm_p=cmd.xform('R_Shoulder_Jnt', q=1, t=1,ws=1)
+    cmd.move(L_arm_p[0],L_arm_p[1],L_arm_p[2],'L_Arm_GP.scalePivot','L_Arm_GP.rotatePivot',rpr=1)
+    cmd.move(R_arm_p[0],R_arm_p[1],R_arm_p[2],'R_Arm_GP.scalePivot','R_Arm_GP.rotatePivot',rpr=1)
+
+    All_Fingers_Rig(blend_ctl=selection[0],fk_ctl=selection[1],ik_ctl=selection[2])
+    l_loc_elbow=Ceate_Locator_at_position(name='L_Elbow_loc',obj='L_Elbow_Jnt')[0]
+    l_loc_wrist=Ceate_Locator_at_position(name='L_Wrist_loc',obj='L_Wrist_Jnt')[0]
+    r_loc_elbow=Ceate_Locator_at_position(name='R_Elbow_loc',obj='R_Elbow_Jnt')[0]
+    r_loc_wrist=Ceate_Locator_at_position(name='R_Wrist_loc',obj='R_Wrist_Jnt')[0]
+    cmd.parent(l_loc_elbow,'L_Elbow_Jnt')
+    cmd.parent(r_loc_elbow,'R_Elbow_Jnt')
+    cmd.parent(l_loc_wrist,'L_Wrist_Jnt')
+    cmd.parent(r_loc_wrist,'R_Wrist_Jnt')
+    Switch_Space(ctl='L_Wrist_ik_Jnt_IK_Ctl',world_sl=l_loc_elbow,local_sl=l_loc_wrist,attr_name="Space"
+                ,enums=['Auto','World'],b_Snap=False,Do_It_On_Gp=True,auto_rotate=True ,gp_name='L_Finger_Gp')
+    Switch_Space(ctl='R_Wrist_ik_Jnt_IK_Ctl',world_sl=r_loc_elbow,local_sl=r_loc_wrist,attr_name="Space"
+                ,enums=['Auto','World'],b_Snap=False,Do_It_On_Gp=True,auto_rotate=True ,gp_name='R_Finger_Gp')
+    L_wrist_p=cmd.xform('L_Wrist_Jnt', q=1, t=1,ws=1)
+    R_wrist_p=cmd.xform('R_Wrist_Jnt', q=1, t=1,ws=1)
+    cmd.move(L_wrist_p[0],L_wrist_p[1],L_wrist_p[2],'L_Finger_Gp.scalePivot','L_Finger_Gp.rotatePivot',rpr=1)
+    cmd.move(R_wrist_p[0],R_wrist_p[1],R_wrist_p[2],'R_Finger_Gp.scalePivot','R_Finger_Gp.rotatePivot',rpr=1)
+    cmd.setAttr('%s.visibility'%(l_loc_elbow),0)
+    cmd.setAttr('%s.visibility'%(l_loc_wrist),0)
+    cmd.setAttr('%s.visibility'%(r_loc_elbow),0)
+    cmd.setAttr('%s.visibility'%(r_loc_wrist),0)
+
+    l_loc_shoulder=Ceate_Locator_at_position(name='L_Shoulder_loc',obj='L_Shoulder_Jnt')[0]
+    l_loc_clavical=Ceate_Locator_at_position(name='L_Clavical_loc',obj='L_Clavical_Jnt')[0]
+    r_loc_shoulder=Ceate_Locator_at_position(name='R_Shoulder_loc',obj='R_Shoulder_Jnt')[0]
+    r_loc_clavical=Ceate_Locator_at_position(name='R_Clavical_loc',obj='R_Clavical_Jnt')[0]
+    # cmd.parent(l_loc_shoulder,'L_Shoulder_Jnt')
+    cmd.parent(l_loc_clavical,'L_Clavical_Jnt')
+    # cmd.parent(r_loc_shoulder,'R_Shoulder_Jnt')
+    cmd.parent(r_loc_clavical,'R_Clavical_Jnt')
+    # Switch_Space(ctl='L_Clavical_Jnt_FK_Ctl',world_sl=l_loc_clavical,local_sl=l_loc_shoulder,attr_name="Space"
+    #             ,enums=['clavical','shoulder'],b_Snap=False,Do_It_On_Gp=True,auto_rotate=True ,gp_name='L_Arm_GP')
+    # Switch_Space(ctl='R_Clavical_Jnt_FK_Ctl',world_sl=r_loc_clavical,local_sl=r_loc_shoulder,attr_name="Space"
+    #             ,enums=['clavical','shoulder'],b_Snap=False,Do_It_On_Gp=True,auto_rotate=True ,gp_name='R_Arm_GP')
 
 # selection=cmd.ls(sl=1)
 # Write_Leg_Loc_File()
@@ -1429,10 +1511,6 @@ Switch_Space(ctl=selection[0],world_sl=selection[1],local_sl=selection[2],attr_n
 # Write_Clavical_Loc_File()
 
 # Init_All_Locs()
-# Hand_Rig()
-# All_Fingers_Rig()
-# Leg_Rig()
-# Feets_V2()
-Clavical_Rig()
+Full_Legs()
+Full_Hands()
 # Create_All_Twisters()
-# Set_Up_GPS()
