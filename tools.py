@@ -1461,12 +1461,10 @@ def Full_Hands():
     Clavical_Rig(ctl=selection[1])
     cmd.parent('L_Arm_GP','L_Clavical_Jnt')
     cmd.parent('R_Arm_GP','R_Clavical_Jnt')
-
     L_arm_p=cmd.xform('L_Shoulder_Jnt', q=1, t=1,ws=1)
     R_arm_p=cmd.xform('R_Shoulder_Jnt', q=1, t=1,ws=1)
     cmd.move(L_arm_p[0],L_arm_p[1],L_arm_p[2],'L_Arm_GP.scalePivot','L_Arm_GP.rotatePivot',rpr=1)
     cmd.move(R_arm_p[0],R_arm_p[1],R_arm_p[2],'R_Arm_GP.scalePivot','R_Arm_GP.rotatePivot',rpr=1)
-
     All_Fingers_Rig(blend_ctl=selection[0],fk_ctl=selection[1],ik_ctl=selection[2])
     l_loc_elbow=Ceate_Locator_at_position(name='L_Elbow_loc',obj='L_Elbow_Jnt')[0]
     l_loc_wrist=Ceate_Locator_at_position(name='L_Wrist_loc',obj='L_Wrist_Jnt')[0]
@@ -1488,19 +1486,34 @@ def Full_Hands():
     cmd.setAttr('%s.visibility'%(l_loc_wrist),0)
     cmd.setAttr('%s.visibility'%(r_loc_elbow),0)
     cmd.setAttr('%s.visibility'%(r_loc_wrist),0)
-
     l_loc_shoulder=Ceate_Locator_at_position(name='L_Shoulder_loc',obj='L_Shoulder_Jnt')[0]
     l_loc_clavical=Ceate_Locator_at_position(name='L_Clavical_loc',obj='L_Clavical_Jnt')[0]
+    tmp_ct=cmd.orientConstraint('L_Shoulder_loc',l_loc_clavical,mo=0)
+    cmd.delete(tmp_ct)
+    l_loc_dummy=Ceate_Locator_at_position(name='L_Dummy_loc',obj='L_Shoulder_Jnt')[0]
     r_loc_shoulder=Ceate_Locator_at_position(name='R_Shoulder_loc',obj='R_Shoulder_Jnt')[0]
     r_loc_clavical=Ceate_Locator_at_position(name='R_Clavical_loc',obj='R_Clavical_Jnt')[0]
-    # cmd.parent(l_loc_shoulder,'L_Shoulder_Jnt')
-    cmd.parent(l_loc_clavical,'L_Clavical_Jnt')
-    # cmd.parent(r_loc_shoulder,'R_Shoulder_Jnt')
-    cmd.parent(r_loc_clavical,'R_Clavical_Jnt')
-    # Switch_Space(ctl='L_Clavical_Jnt_FK_Ctl',world_sl=l_loc_clavical,local_sl=l_loc_shoulder,attr_name="Space"
-    #             ,enums=['clavical','shoulder'],b_Snap=False,Do_It_On_Gp=True,auto_rotate=True ,gp_name='L_Arm_GP')
-    # Switch_Space(ctl='R_Clavical_Jnt_FK_Ctl',world_sl=r_loc_clavical,local_sl=r_loc_shoulder,attr_name="Space"
-    #             ,enums=['clavical','shoulder'],b_Snap=False,Do_It_On_Gp=True,auto_rotate=True ,gp_name='R_Arm_GP')
+    tmp_ct=cmd.orientConstraint('R_Shoulder_loc',r_loc_clavical,mo=0)
+    cmd.delete(tmp_ct)
+    r_loc_dummy=Ceate_Locator_at_position(name='R_Dummy_loc',obj='R_Shoulder_Jnt')[0]
+    cmd.parent(l_loc_clavical,'L_Clavical_Jnt_FK_Ctl')
+    cmd.parent(l_loc_dummy,'L_Clavical_Jnt_FK_Ctl')
+    cmd.parent(l_loc_shoulder,'L_Clavical_Jnt_Fk_Ctl_Gp')
+    cmd.pointConstraint(l_loc_dummy,l_loc_shoulder,mo=1)
+    cmd.parent(r_loc_clavical,'R_Clavical_Jnt_FK_Ctl')
+    cmd.parent(r_loc_dummy,'R_Clavical_Jnt_FK_Ctl')
+    cmd.parent(r_loc_shoulder,'R_Clavical_Jnt_Fk_Ctl_Gp')
+    cmd.pointConstraint(r_loc_dummy,r_loc_shoulder,mo=1)
+    Switch_Space(ctl='L_Clavical_Jnt_FK_Ctl',world_sl=l_loc_clavical,local_sl=l_loc_shoulder,attr_name="Space"
+                ,enums=['clavical','shoulder'],b_Snap=False,Do_It_On_Gp=True,auto_rotate=True ,gp_name='L_Arm_GP')
+    Switch_Space(ctl='R_Clavical_Jnt_FK_Ctl',world_sl=r_loc_clavical,local_sl=r_loc_shoulder,attr_name="Space"
+                ,enums=['clavical','shoulder'],b_Snap=False,Do_It_On_Gp=True,auto_rotate=True ,gp_name='R_Arm_GP')
+    cmd.setAttr('%s.visibility'%(l_loc_shoulder),0)
+    cmd.setAttr('%s.visibility'%(l_loc_clavical),0)
+    cmd.setAttr('%s.visibility'%(l_loc_dummy),0)
+    cmd.setAttr('%s.visibility'%(r_loc_shoulder),0)
+    cmd.setAttr('%s.visibility'%(r_loc_clavical),0)
+    cmd.setAttr('%s.visibility'%(r_loc_dummy),0)
 
 # selection=cmd.ls(sl=1)
 # Write_Leg_Loc_File()
@@ -1511,6 +1524,6 @@ def Full_Hands():
 # Write_Clavical_Loc_File()
 
 # Init_All_Locs()
-Full_Legs()
-Full_Hands()
+# Full_Legs()
+# Full_Hands()
 # Create_All_Twisters()
