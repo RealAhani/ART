@@ -1,6 +1,35 @@
 import os
 import maya.cmds as cmd
 
+# selection= md.ls(sl=1)
+###### pass Direction in this format
+###### e.g X Y Z or nX nY nZ
+###### return an array of float 
+###### e.g input(X) return [1.0,0.0,0.0]
+def Is_Negation(desired_direction=''):
+    if ('N' in desired_direction or 'n' in desired_direction):
+        return -1
+    else:
+        return 1
+def Letter_To_Axis(desired_direction=''):
+    negate=-1
+    if ('X' in desired_direction or 'x' in desired_direction):
+        return [Is_Negation(desired_direction),0,0]
+    elif('Y' in desired_direction or 'y' in desired_direction):
+        return [0,Is_Negation(desired_direction),0]
+    elif('Z' in desired_direction or 'z' in desired_direction):
+        return [0,0,Is_Negation(desired_direction)]
+
+def Change_CTL_Shape():
+    selection=cmd.ls(sl=1,tr=1)
+    shape1=cmd.listRelatives(selection[0],s=1)
+    for i in range(len(selection)-1):
+        i+=1
+        shape2=cmd.listRelatives(selection[i],s=1)
+        if shape2 !=None:
+            cmd.delete(shape2)
+        cmd.parent(shape1,selection[i],add=1,s=1)
+
 def Print_error(func_name ='defualt',error_massage='default'):
     print(func_name+'=========='+error_massage)
 
@@ -124,7 +153,7 @@ def Joint_Orienting(forward_axis='X',world_up_axis='Y',jnts=[],based_on_object=1
             cmd.parent(jnt,jnts[end])
             end-=1
     #set Rotate order 
-    if forward_axis=='X' and world_up_axis=='Z':
+    if forward_axis=='X' and (world_up_axis=='Z' or world_up_axis=='Y' ):
         for j in jnts:
             cmd.setAttr('%s.rotateOrder'%(j),4)
 
@@ -198,7 +227,7 @@ def Fk_Setup(fk_jnts=[],ctl='',scale=0,target=''):
     jnt_gp=cmd.group(w=1,em=1,n=target+'_Jnt_Gp')
     cmd.parent(fk_jnts[0],jnt_gp)
     cmd.parent(jnt_gp,master_gp)
-    return master_gp
+    return [master_gp,Ctl_Gp]
 
 def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl='',is_advance=False):
     Array_check1D(ik_jnts,"Create_PoleVector")
@@ -850,9 +879,9 @@ def Finger_Rig(name_array=[],forward_axis='',up_axis='',mirror_axis=''
     R_ik_jnt=Miror_Joints(jnt=L_ik_jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis=mirror_axis)
     R_fk_jnt=Miror_Joints(jnt=L_fk_jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis=mirror_axis)
     cmd.delete(all=1,ch=1)
-    cmd.parent(Fk_Setup(L_fk_jnt,fk_ctl1,1),L_fk_gp)
+    cmd.parent(Fk_Setup(L_fk_jnt,fk_ctl1,1)[0],L_fk_gp)
     cmd.delete(all=1,ch=1)
-    cmd.parent(Fk_Setup(R_fk_jnt,fk_ctl2,1),R_fk_gp)
+    cmd.parent(Fk_Setup(R_fk_jnt,fk_ctl2,1)[0],R_fk_gp)
     cmd.delete(all=1,ch=1)
     cmd.parent(Ik_Setup(ik_jnts=L_ik_jnt,ctl=ctls_ik1,ik_type=ik_type,target=blender_name,start_ik=start_ik,end_ik=end_ik,is_advance_ik=False),L_ik_gp)
     cmd.delete(all=1,ch=1)
@@ -890,28 +919,28 @@ def All_Fingers_Rig(blend_ctl='',fk_ctl='',ik_ctl=''):
     cmd.delete(all=1,ch=1)
     thumb_jnt=['thumb_1','thumb_2','thumb_3','thumb_4']
     thumb_locs=[Fingers_Locators[0],Fingers_Locators[1],Fingers_Locators[2],Fingers_Locators[3]]
-    Finger_Rig(name_array=thumb_jnt,forward_axis='X',up_axis='Z',mirror_axis='YZ',
-              orient_obj=1,orient_world=0,ik_type='ikSCS',blender_name='Finger',
+    Finger_Rig(name_array=thumb_jnt,forward_axis='X',up_axis='Y',mirror_axis='YZ',
+              orient_obj=0,orient_world=1,ik_type='ikSCS',blender_name='Finger',
               locators=thumb_locs,blend_ctl1=blend_ctl1,blend_ctl2=blend_ctl2,fk_ctl=fk_ctl,ik_ctl=ik_ctl,start_ik=1,end_ik=-1)
     index_jnt=['index_1','index_2','index_3','index_4','index_5']
     index_locs=[Fingers_Locators[4],Fingers_Locators[5],Fingers_Locators[6],Fingers_Locators[7],Fingers_Locators[8]]
-    Finger_Rig(name_array=index_jnt,forward_axis='X',up_axis='Z',mirror_axis='YZ',
-              orient_obj=1,orient_world=0,ik_type='ikSCS',blender_name='Finger',
+    Finger_Rig(name_array=index_jnt,forward_axis='X',up_axis='Y',mirror_axis='YZ',
+              orient_obj=0,orient_world=1,ik_type='ikSCS',blender_name='Finger',
               locators=index_locs,blend_ctl1=blend_ctl1,blend_ctl2=blend_ctl2,fk_ctl=fk_ctl,ik_ctl=ik_ctl,start_ik=1,end_ik=-1)
     middle_jnt=['middle1','middle2','middle3','middle4','middle5']
     middle_locs=[Fingers_Locators[9],Fingers_Locators[10],Fingers_Locators[11],Fingers_Locators[12],Fingers_Locators[13]]
-    Finger_Rig(name_array=middle_jnt,forward_axis='X',up_axis='Z',mirror_axis='YZ',
-              orient_obj=1,orient_world=0,ik_type='ikSCS',blender_name='Finger',
+    Finger_Rig(name_array=middle_jnt,forward_axis='X',up_axis='Y',mirror_axis='YZ',
+              orient_obj=0,orient_world=1,ik_type='ikSCS',blender_name='Finger',
               locators=middle_locs,blend_ctl1=blend_ctl1,blend_ctl2=blend_ctl2,fk_ctl=fk_ctl,ik_ctl=ik_ctl,start_ik=1,end_ik=-1)
     ring_jnt=['ring_1','ring_2','ring_3','ring_4','ring_5']
     ring_locs=[Fingers_Locators[14],Fingers_Locators[15],Fingers_Locators[16],Fingers_Locators[17],Fingers_Locators[18]]
-    Finger_Rig(name_array=ring_jnt,forward_axis='X',up_axis='Z',mirror_axis='YZ',
-              orient_obj=1,orient_world=0,ik_type='ikSCS',blender_name='Finger',
+    Finger_Rig(name_array=ring_jnt,forward_axis='X',up_axis='Y',mirror_axis='YZ',
+              orient_obj=0,orient_world=1,ik_type='ikSCS',blender_name='Finger',
               locators=ring_locs,blend_ctl1=blend_ctl1,blend_ctl2=blend_ctl2,fk_ctl=fk_ctl,ik_ctl=ik_ctl,start_ik=1,end_ik=-1)
     pinky_jnt=['pinky_1','pinky_2','pinky_3','pinky_4','pinky_5']
     pinky_locs=[Fingers_Locators[19],Fingers_Locators[20],Fingers_Locators[21],Fingers_Locators[22],Fingers_Locators[23]]
-    Finger_Rig(name_array=pinky_jnt,forward_axis='X',up_axis='Z',mirror_axis='YZ',
-              orient_obj=1,orient_world=0,ik_type='ikSCS',blender_name='Finger',
+    Finger_Rig(name_array=pinky_jnt,forward_axis='X',up_axis='Y',mirror_axis='YZ',
+              orient_obj=0,orient_world=1,ik_type='ikSCS',blender_name='Finger',
               locators=pinky_locs,blend_ctl1=blend_ctl1,blend_ctl2=blend_ctl2,fk_ctl=fk_ctl,ik_ctl=ik_ctl,start_ik=1,end_ik=-1)
     l_wrist_ctl_gp=cmd.group(n='l_wrist_ctl_gp',w=1,em=1)
     cmd.parent(l_wrist_ctl,l_wrist_ctl_gp)
@@ -931,9 +960,6 @@ def All_Fingers_Rig(blend_ctl='',fk_ctl='',ik_ctl=''):
     cmd.parent('R_Finger_ik2fk_Gp',r_wrist_ctl)
     cmd.parent('L_Finger_Gp','L_Wrist_Jnt')
     cmd.parent('R_Finger_Gp','R_Wrist_Jnt')
-
-
-    
     
 
 def Foot_Role_SetupV2(jnts=[],rolectl=''):
@@ -1303,7 +1329,7 @@ def Twister_Rig(Twister_Name='',Twst_jnt_count=3,parent_jnt='',orient_jnt='',fir
         elif len(Twsiter_jnt)>4 and i==3:
             cmd.setAttr('%s.%s'%(tmp_pc,Twsiter_jnt[-1]+'W1'),twister_Distance)
             cmd.setAttr('%s.%s'%(tmp_oc,Twsiter_jnt[-1]+'W1'),twister_Distance)
-        
+    cmd.pointConstraint(last_jnt,Twsiter_jnt[-1],mo=0)
     #set up the value of orient and point cnstr btw th bt`s based on the distance between ft and lt
 
 def Create_Legs_Twisters():
@@ -1337,6 +1363,80 @@ def Create_Arms_Twisters():
 def Create_All_Twisters():
     Create_Arms_Twisters()
     Create_Legs_Twisters()
+
+def Pure_Axis_Letter(axis_letter='Nx'):
+     if ('N' in axis_letter or 'n' in axis_letter):
+        if ('X' in axis_letter or 'x' in axis_letter):
+            return 'x'
+        elif('Y' in axis_letter or 'y' in axis_letter):
+            return 'y'
+        elif('Z' in axis_letter or 'z' in axis_letter):
+            return 'z'
+
+def Create_Roler(start_jnt='',end_jnt='',Roler_jnt='',target_name='',
+                 role_count=1,forward_axis='X',up_axis='Y'):
+    Role_list=[]
+    mastergp=cmd.createNode('transform',n=start_jnt[0][0]+'_'+target_name+'_Master_Gp')
+    start=cmd.createNode('transform',n=start_jnt[0][0]+'_'+target_name+'_Role_Start')
+    Role_list.append(start)
+    cmd.parent(start,mastergp)
+    end=cmd.createNode('transform',n=start_jnt[0][0]+'_'+target_name+'_Role_End')
+    cmd.parent(end,mastergp)
+    temp_role_list=[]
+    for i in range(role_count):
+        role=cmd.createNode('transform',n=start_jnt[0][0]+'_'+target_name+'_Role_'+str(i+1))
+        cmd.parent(role,mastergp)
+        Role_list.append(role)
+        temp_role_list.append(role)
+    Role_list.append(end)
+    Move_obj(mastergp,start_jnt)
+    cmd.pointConstraint(start_jnt,mastergp)
+    cmd.pointConstraint(end_jnt,end,mo=0)
+    cmd.orientConstraint(Roler_jnt,end,mo=1)
+    cmd.aimConstraint(end,start,mo=0,aim=Letter_To_Axis(forward_axis),
+                      u=Letter_To_Axis(up_axis),wut='object',wuo=mastergp,sk=str(Pure_Axis_Letter(forward_axis)).lower())
+
+    for i,roll in enumerate(temp_role_list):
+        pc=cmd.pointConstraint(start,end,roll,mo=0)[0]
+        oc=cmd.orientConstraint(start,end,roll,mo=0)[0]
+        if role_count==2:
+            init_constraint=2
+            if i==0:
+                cmd.setAttr('%s.%sW0'%(pc,start),init_constraint)
+                cmd.setAttr('%s.%sW0'%(oc,start),init_constraint)
+            elif i==1:
+                cmd.setAttr('%s.%sW1'%(pc,end),init_constraint)
+                cmd.setAttr('%s.%sW1'%(oc,end),init_constraint)
+        if role_count==3:
+            init_constraint=3
+            if i==0:
+                cmd.setAttr('%s.%sW0'%(pc,start),init_constraint)
+                cmd.setAttr('%s.%sW0'%(oc,start),init_constraint)
+            elif i==2:
+                cmd.setAttr('%s.%sW1'%(pc,end),init_constraint)
+                cmd.setAttr('%s.%sW1'%(oc,end),init_constraint)
+    return Role_list
+
+def Create_Arms_Roler(): 
+    Create_Roler(start_jnt='L_Shoulder_Jnt',end_jnt='L_Elbow_Jnt',Roler_jnt='L_Shoulder_Jnt',
+                 target_name='Shoulder',role_count=3,forward_axis='X',up_axis='z')
+    Create_Roler(start_jnt='R_Shoulder_Jnt',end_jnt='R_Elbow_Jnt',Roler_jnt='R_Shoulder_Jnt'
+                 ,target_name='Shoulder',role_count=3,forward_axis='nX',up_axis='z')  
+    Create_Roler(start_jnt='L_Elbow_Jnt',end_jnt='L_Wrist_Jnt',Roler_jnt='L_Wrist_Jnt'
+                 ,target_name='Wrist',role_count=3,forward_axis='X',up_axis='z')
+    Create_Roler(start_jnt='R_Elbow_Jnt',end_jnt='R_Wrist_Jnt',Roler_jnt='R_Wrist_Jnt',
+                 target_name='Wrist',role_count=3,forward_axis='nX',up_axis='z')
+    
+def Create_Legs_Roler():
+    Create_Roler(start_jnt='L_Foot_Jnt',end_jnt='L_Tigh_Jnt',Roler_jnt='L_Foot_Jnt',
+                  target_name='Ankel',role_count=3,forward_axis='nX',up_axis='Z')
+    Create_Roler(start_jnt='L_Leg_Jnt',end_jnt='L_Tigh_Jnt',Roler_jnt='L_Leg_Jnt',
+                  target_name='Leg',role_count=3,forward_axis='X',up_axis='Z')
+    Create_Roler(start_jnt='R_Leg_Jnt',end_jnt='R_Tigh_Jnt',Roler_jnt='R_Leg_Jnt',
+                  target_name='Leg',role_count=3,forward_axis='nX',up_axis='Z')
+    Create_Roler(start_jnt='R_Foot_Jnt',end_jnt='R_Tigh_Jnt',Roler_jnt='R_Foot_Jnt',
+                  target_name='Ankel',role_count=3,forward_axis='X',up_axis='Z')
+    
 
 #1=ctl
 #2=w_loc
@@ -1443,7 +1543,8 @@ def Full_Legs():
     cmd.connectAttr('R_Foot_ik_Jnt_IK_Ctl.Space_Switch','%s.visibility'%(r_loc_ctl))
     Lock_Hide(l_loc_ctl,scale=1,visibility=1)
     Lock_Hide(r_loc_ctl,scale=1,visibility=1)
-
+    # Create_Legs_Twisters()
+    Create_Legs_Roler()
 
 def Full_Hands():
     selection=cmd.ls(sl=1)
@@ -1514,16 +1615,17 @@ def Full_Hands():
     cmd.setAttr('%s.visibility'%(r_loc_shoulder),0)
     cmd.setAttr('%s.visibility'%(r_loc_clavical),0)
     cmd.setAttr('%s.visibility'%(r_loc_dummy),0)
+    # Create_Arms_Twisters()
+    Create_Arms_Roler()
 
 # selection=cmd.ls(sl=1)
 # Write_Leg_Loc_File()
 # Write_Hand_Loc_File()
-# Write_finger_Loc_File()   
+# Write_finger_Loc_File() 
 # Write_FootRole_Loc_File()
 # Write_FootRoleV2_Loc_File()
 # Write_Clavical_Loc_File()
 
-# Init_All_Locs()
-# Full_Legs()
 # Full_Hands()
-# Create_All_Twisters()
+# Full_Legs()
+# Init_All_Locs()
