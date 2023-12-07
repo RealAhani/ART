@@ -310,7 +310,7 @@ def Create_IKH(ik_jnts=[],ctl=[],ik_type='ikRPS',start_ik=0,end_ik=-1,master_ctl
         last=ik_jnts[end_ik]
         ikhandle=cmd.ikHandle(sj=first,ee=last,n=ik_jnts[2]+'_SCS_IKH',sol='ikSCsolver')[0]
         cmd.parent(ikhandle,ikh_ctl)
-        cmd.orientConstraint(ikh_ctl,ik_jnts[2],mo=1)
+        cmd.orientConstraint(ikh_ctl,ikhandle,mo=1)
         cmd.setAttr('%s.visibility'%ikhandle,0)
     cmd.setAttr('%s.rotateOrder'%(ikh_ctl),cmd.getAttr('%s.rotateOrder'%(ik_jnts[-1])))
     Lock_Hide(ikh_ctl,scale=1,visibility=1)
@@ -547,7 +547,7 @@ def IK2FK(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',blender_name=''):
         # master_gp_name='Master_'+ik_jnts[0]+'_Ik_Ctl_Gp'
         cmd.connectAttr('%s.%s'%(blend_ctl,attrName),'Master_'+ik_jnt[0]+'_Ik_Ctl_Gp.visibility',f=1)
         cmd.connectAttr('%s.%s'%(blend_ctl,attrName),'%s.inputX'%(rvs),f=1)
-        namegp=fk_jnt[0]+'_Fk_Ctl_Gp'
+        namegp=fk_jnt[0]+'_FK_Ctl_Gp'
         cmd.connectAttr('%s.outputX'%(rvs),'%s.visibility'%(namegp),f=1)
         if blender_name!='Finger':
             blend_gp=cmd.group(n=blend_ctl+'_Gp',a=1,w=1,em=1)
@@ -1154,10 +1154,10 @@ def Foot_RigV2(name_array=[],mirror_axis='',locators=[],role_ctl='',fk_ctl='',fo
     Fk_Setup(L_fk_jnt,fk_ctl1,1,target='L_foot_'+suffix)
     cmd.delete(all=1,ch=1)
     Fk_Setup(R_fk_jnt,fk_ctl2,1,target='R_foot_'+suffix)
-    cmd.parent('%s_Fk_Ctl_Gp'%(L_Jnt[6]),L_Jnt[5])
-    cmd.orientConstraint(L_Jnt[3],'%s_Fk_Ctl_Gp'%(L_Jnt[6]),mo=1)
-    cmd.parent('%s_Fk_Ctl_Gp'%(R_Jnt[6]),R_Jnt[5])
-    cmd.orientConstraint(R_Jnt[3],'%s_Fk_Ctl_Gp'%(R_Jnt[6]),mo=1)
+    cmd.parent('%s_FK_Ctl_Gp'%(L_Jnt[6]),L_Jnt[5])
+    cmd.orientConstraint(L_Jnt[3],'%s_FK_Ctl_Gp'%(L_Jnt[6]),mo=1)
+    cmd.parent('%s_FK_Ctl_Gp'%(R_Jnt[6]),R_Jnt[5])
+    cmd.orientConstraint(R_Jnt[3],'%s_FK_Ctl_Gp'%(R_Jnt[6]),mo=1)
     cmd.delete(all=1,ch=1)
     cmd.select(cl=1)
     Hide_Joints(jnts=L_Jnt)
@@ -1396,29 +1396,39 @@ def Pure_Axis_Letter(axis_letter='Nx'):
 
 """
 methohd number is an enum from 0 to 1 ==2 methodes at all
-
-number 0 is for limbs that has  rotation from  start to end like shoulder or leg(tigh)
-
+methohd number 1 is so much better in no flipping and better blending the rotations
+number 0 is for limbs that has  rotation from  start to end like shoulder or leg(tigh) it has some bug but (performance friendly)
 number 1 has corrector gp for joints that has rotation fram end to start like Wrist or ankle this is different orient
 constraint on Role_End transform and extra overhead and should connect forward axis (rotatex) to ctl (rotatex)
 """
 def Create_Roler(start_jnt='',end_jnt='',Roler_jnt='',target_name='',
-                 role_count=1,forward_axis='X',up_axis='Y',methode_number=0,ctl='pass it if the method number is 1'):
+                 role_count=1,forward_axis='X',up_axis='Y',methode_number=0,ctl='pass it if the method number is 1',rotate_order=4,add_atribiot_rotator=False):
+    if add_atribiot_rotator:
+        attrName='%s_Role_Solver'%(Roler_jnt)
+        attrExists = cmd.attributeQuery(attrName, node = ctl, exists = True)
+        if not attrExists:
+            Make_Attribute(ctl=ctl,at_type='double',Attr_name=attrName,min=-720,max=720,def_vall=0)
+    
     Role_list=[]
     mastergp=cmd.createNode('transform',n=start_jnt[0][0]+'_'+target_name+'_Master_Gp')
     start=cmd.createNode('transform',n=start_jnt[0][0]+'_'+target_name+'_Role_Start')
+    cmd.setAttr('%s.rotateOrder'%(start),rotate_order)
     Role_list.append(start)
     cmd.parent(start,mastergp)
     end=cmd.createNode('transform',n=start_jnt[0][0]+'_'+target_name+'_Role_End')
+    cmd.setAttr('%s.rotateOrder'%(end),rotate_order)
     cmd.parent(end,mastergp)
     if methode_number==1:
         Role_end_correction_gp=cmd.createNode('transform',n=start_jnt[0][0]+'_'+target_name+'_Role_end_correction_gp')
+        cmd.setAttr('%s.rotateOrder'%(Role_end_correction_gp),rotate_order)
         cmd.parent(Role_end_correction_gp,mastergp)
         Role_end_corrector=cmd.createNode('transform',n=start_jnt[0][0]+'_'+target_name+'_Role_end_corrector')
+        cmd.setAttr('%s.rotateOrder'%(Role_end_corrector),rotate_order)
         cmd.parent(Role_end_corrector,Role_end_correction_gp)
     temp_role_list=[]
     for i in range(role_count):
         role=cmd.createNode('transform',n=start_jnt[0][0]+'_'+target_name+'_Role_'+str(i+1))
+        cmd.setAttr('%s.rotateOrder'%(role),rotate_order)
         cmd.parent(role,mastergp)
         Role_list.append(role)
         temp_role_list.append(role)
@@ -1436,7 +1446,10 @@ def Create_Roler(start_jnt='',end_jnt='',Roler_jnt='',target_name='',
         cmd.orientConstraint(start_jnt,Role_end_correction_gp,mo=1)
         cmd.orientConstraint(Role_end_corrector,end,mo=1)
         axes=Pure_Axis_Letter(str(forward_axis).lower())
-        cmd.connectAttr('%s.r%s'%(ctl,axes),'%s.r%s'%(Role_end_corrector,axes))
+        if add_atribiot_rotator:
+            cmd.connectAttr('%s.%s'%(ctl,attrName),'%s.r%s'%(Role_end_corrector,axes))
+        else:
+            cmd.connectAttr('%s.r%s'%(ctl,axes),'%s.r%s'%(Role_end_corrector,axes))
         cmd.aimConstraint(end,start,mo=0,aim=Letter_To_Axis(forward_axis),
                       u=Letter_To_Axis(up_axis),wut='object',wuo=mastergp)
     for i,roll in enumerate(temp_role_list):
@@ -1455,31 +1468,44 @@ def Create_Roler(start_jnt='',end_jnt='',Roler_jnt='',target_name='',
             if i==0:
                 cmd.setAttr('%s.%sW0'%(pc,start),init_constraint)
                 cmd.setAttr('%s.%sW0'%(oc,start),init_constraint)
+                # cmd.setAttr('%s.interpType'%(oc),0)
             elif i==2:
                 cmd.setAttr('%s.%sW1'%(pc,end),init_constraint)
                 cmd.setAttr('%s.%sW1'%(oc,end),init_constraint)
+                # cmd.setAttr('%s.interpType'%(oc),0)
     return Role_list
 
 def Create_Arms_Roler(): 
     Create_Roler(start_jnt='L_Shoulder_Jnt',end_jnt='L_Elbow_Jnt',Roler_jnt='L_Shoulder_Jnt',
-                 target_name='Shoulder',role_count=3,forward_axis='X',up_axis='z')
+                 target_name='Shoulder',role_count=3,forward_axis='X',up_axis='z',methode_number=1,ctl='L_Clavical_Jnt_FK_Ctl',rotate_order=4,add_atribiot_rotator=True)
     Create_Roler(start_jnt='R_Shoulder_Jnt',end_jnt='R_Elbow_Jnt',Roler_jnt='R_Shoulder_Jnt'
-                 ,target_name='Shoulder',role_count=3,forward_axis='nX',up_axis='z')  
+                 ,target_name='Shoulder',role_count=3,forward_axis='nX',up_axis='z',methode_number=1,ctl='R_Clavical_Jnt_FK_Ctl',rotate_order=4,add_atribiot_rotator=True)
+    
     Create_Roler(start_jnt='L_Elbow_Jnt',end_jnt='L_Wrist_Jnt',Roler_jnt='L_Wrist_Jnt'
-                 ,target_name='Wrist',role_count=3,forward_axis='X',up_axis='z',methode_number=1,ctl='curve5')
+                 ,target_name='Wrist',role_count=3,forward_axis='X',up_axis='z',methode_number=1,ctl='curve5',rotate_order=4,add_atribiot_rotator=False)
     Create_Roler(start_jnt='R_Elbow_Jnt',end_jnt='R_Wrist_Jnt',Roler_jnt='R_Wrist_Jnt',
-                 target_name='Wrist',role_count=3,forward_axis='nX',up_axis='z',methode_number=1,ctl='curve6')
+                 target_name='Wrist',role_count=3,forward_axis='nX',up_axis='z',methode_number=1,ctl='curve6',rotate_order=4,add_atribiot_rotator=False)
     
 def Create_Legs_Roler():
-    Create_Roler(start_jnt='L_Foot_Jnt',end_jnt='L_Tigh_Jnt',Roler_jnt='L_Foot_Jnt',
-                  target_name='Ankel',role_count=3,forward_axis='nX',up_axis='Z')
     Create_Roler(start_jnt='L_Leg_Jnt',end_jnt='L_Tigh_Jnt',Roler_jnt='L_Leg_Jnt',
-                  target_name='Leg',role_count=3,forward_axis='X',up_axis='Z')
+                  target_name='Leg',role_count=3,forward_axis='X',up_axis='Z',methode_number=1,ctl='L_Leg_ik2fk',rotate_order=4,add_atribiot_rotator=True)
     Create_Roler(start_jnt='R_Leg_Jnt',end_jnt='R_Tigh_Jnt',Roler_jnt='R_Leg_Jnt',
-                  target_name='Leg',role_count=3,forward_axis='nX',up_axis='Z')
-    Create_Roler(start_jnt='R_Foot_Jnt',end_jnt='R_Tigh_Jnt',Roler_jnt='R_Foot_Jnt',
-                  target_name='Ankel',role_count=3,forward_axis='X',up_axis='Z')
+                  target_name='Leg',role_count=3,forward_axis='nX',up_axis='Z',methode_number=1,ctl='R_Leg_ik2fk',rotate_order=4,add_atribiot_rotator=True)
     
+    Create_Roler(start_jnt='L_Foot_Jnt',end_jnt='L_Tigh_Jnt',Roler_jnt='L_Foot_Jnt',
+                  target_name='Ankel',role_count=3,forward_axis='nX',up_axis='Z',methode_number=1,ctl='L_Leg_ik2fk',rotate_order=4,add_atribiot_rotator=True)
+    Create_Roler(start_jnt='R_Foot_Jnt',end_jnt='R_Tigh_Jnt',Roler_jnt='R_Foot_Jnt',
+                  target_name='Ankel',role_count=3,forward_axis='X',up_axis='Z',methode_number=1,ctl='R_Leg_ik2fk',rotate_order=4,add_atribiot_rotator=True)
+    
+    '''
+    Create a bug that the forward axis X is flip slightly  and the reason is foot_jnt is not aiming correnctly to knee
+    quick fix create an aim constraint from foot to knee 
+    '''
+    cmd.aimConstraint('L_Tigh_Jnt','L_Foot_Jnt',mo=0,aim=Letter_To_Axis('nx'),
+                      u=Letter_To_Axis('Z'),wut='object',wuo='R_Tigh_Jnt',sk=str(Pure_Axis_Letter('x')).lower())
+    cmd.aimConstraint('R_Tigh_Jnt','R_Foot_Jnt',mo=0,aim=Letter_To_Axis('x'),
+                      u=Letter_To_Axis('Z'),wut='object',wuo='R_Tigh_Jnt',sk=str(Pure_Axis_Letter('x')).lower())
+
 
 #1=ctl
 #2=w_loc
@@ -1529,11 +1555,11 @@ def Full_Legs():
     cmd.parent('R_FootRole_P1_Gp','R_Foot_ik_Jnt_IK_Ctl')
     cmd.parent('R_Foot_ik_Jnt_RPS_IKH','R_Ankel_P1_Jnt')
     cmd.parent('L_FootRole_P2_Gp','L_Tigh_fk_Jnt_FK_Ctl')
-    cmd.pointConstraint('L_Ankel_Jnt','L_Foot_fk_Jnt_Fk_Ctl_Gp',mo=1)
-    cmd.setAttr('L_Foot_fk_Jnt_Fk_Ctl_Gp.visibility',0)
+    cmd.pointConstraint('L_Ankel_Jnt','L_Foot_fk_Jnt_FK_Ctl_Gp',mo=1)
+    cmd.setAttr('L_Foot_fk_Jnt_FK_Ctl_Gp.visibility',0)
     cmd.parent('R_FootRole_P2_Gp','R_Tigh_fk_Jnt_FK_Ctl')
-    cmd.pointConstraint('R_Ankel_Jnt','R_Foot_fk_Jnt_Fk_Ctl_Gp',mo=1)
-    cmd.setAttr('R_Foot_fk_Jnt_Fk_Ctl_Gp.visibility',0)
+    cmd.pointConstraint('R_Ankel_Jnt','R_Foot_fk_Jnt_FK_Ctl_Gp',mo=1)
+    cmd.setAttr('R_Foot_fk_Jnt_FK_Ctl_Gp.visibility',0)
     cmd.delete('L_FootRole_Gp')
     cmd.delete('R_FootRole_Gp')
     cmd.parent('L_Ankel_Jnt','L_Tigh_Jnt')
@@ -1642,11 +1668,11 @@ def Full_Hands():
     r_loc_dummy=Ceate_Locator_at_position(name='R_Dummy_loc',obj='R_Shoulder_Jnt')[0]
     cmd.parent(l_loc_clavical,'L_Clavical_Jnt_FK_Ctl')
     cmd.parent(l_loc_dummy,'L_Clavical_Jnt_FK_Ctl')
-    cmd.parent(l_loc_shoulder,'L_Clavical_Jnt_Fk_Ctl_Gp')
+    cmd.parent(l_loc_shoulder,'L_Clavical_Jnt_FK_Ctl_Gp')
     cmd.pointConstraint(l_loc_dummy,l_loc_shoulder,mo=1)
     cmd.parent(r_loc_clavical,'R_Clavical_Jnt_FK_Ctl')
     cmd.parent(r_loc_dummy,'R_Clavical_Jnt_FK_Ctl')
-    cmd.parent(r_loc_shoulder,'R_Clavical_Jnt_Fk_Ctl_Gp')
+    cmd.parent(r_loc_shoulder,'R_Clavical_Jnt_FK_Ctl_Gp')
     cmd.pointConstraint(r_loc_dummy,r_loc_shoulder,mo=1)
     Switch_Space(ctl='L_Clavical_Jnt_FK_Ctl',world_sl=l_loc_clavical,local_sl=l_loc_shoulder,attr_name="Space"
                 ,enums=['clavical','shoulder'],b_Snap=False,Do_It_On_Gp=True,auto_rotate=True ,gp_name='L_Arm_GP')
@@ -2000,7 +2026,8 @@ def Create_Ribbon_From_Curve(curve1='',curve2='',ribbon_name='ribbon',ctl_count_
                   is_horizontal=False,ctl_count_mode=ctl_count_mode,ctl_radius=0.5,
                   target_name='Rifbbon2',cubic_parenting=0,closed_loop=closed_loop,chain_together=chain_together)
 
-
+def Create_Ribbon_Bendy():
+    pass
 
 ####USAGE Number 1 +++++++(Curve from edge)###########
 
@@ -2027,9 +2054,9 @@ def Create_Ribbon_From_Curve(curve1='',curve2='',ribbon_name='ribbon',ctl_count_
 #########cubic parenting just work with 10 divesion and 3 or 4 main_ctl_count or it work with 2 or 3 in btw ctl between the relative main ctl(between_ctl_count=(devision/main_ctl_count))
 # arm lengh = 10 
 # leg lengh = 13
-Cerate_Ribbon(ribbon_optional='',ribbon_name='L_Arm',ribbon_direction='Z',devision=10,have_isoparm=1,Length=9.5,
-                  is_horizontal=False,jnt_forward_axis='X',jnt_wup_axis='Y',ctl_count_mode=0,ctl_radius=1,
-                  target_name='Ribbon_Arm',main_ctl_count=3,cubic_parenting=True,closed_loop=False,chain_together=True)
+# Cerate_Ribbon(ribbon_optional='',ribbon_name='L_Arm',ribbon_direction='Z',devision=10,have_isoparm=1,Length=9.5,
+#                   is_horizontal=False,jnt_forward_axis='X',jnt_wup_axis='Y',ctl_count_mode=0,ctl_radius=1,
+#                   target_name='Ribbon_Arm',main_ctl_count=3,cubic_parenting=True,closed_loop=False,chain_together=True)
 
 ####USAGE Number 2 +++++++(Curve for limbs )###########
 
@@ -2041,6 +2068,6 @@ Cerate_Ribbon(ribbon_optional='',ribbon_name='L_Arm',ribbon_direction='Z',devisi
 # Write_FootRoleV2_Loc_File()
 # Write_Clavical_Loc_File()
 
-# Full_Hands()
+Full_Hands()
 # Full_Legs()
 # Init_All_Locs()
