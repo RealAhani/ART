@@ -207,7 +207,7 @@ def Fk_Setup(fk_jnts=[],ctl='',scale=0,target='',chain_together=True):
     Ctls=[]
     cmd.delete(all=1,ch=1)
 #create gp for each jnt
-    gp_suffix= "_Fk_Ctl_Gp"
+    gp_suffix= "_FK_Ctl_Gp"
     ctl_suffix="_FK_Ctl"
     for jnt in fk_jnts:
         Ctls.append(jnt+ctl_suffix)
@@ -245,6 +245,7 @@ def Fk_Setup(fk_jnts=[],ctl='',scale=0,target='',chain_together=True):
     cmd.parent(fk_jnts[0],jnt_gp)
     cmd.parent(jnt_gp,master_gp)
     return [master_gp,Ctl_Gp]
+
 
 def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl='',is_advance=False):
     Array_check1D(ik_jnts,"Create_PoleVector")
@@ -1382,16 +1383,27 @@ def Create_All_Twisters():
     Create_Legs_Twisters()
 
 def Pure_Axis_Letter(axis_letter='Nx'):
-     if ('N' in axis_letter or 'n' in axis_letter):
+    if ('N' in axis_letter or 'n' in axis_letter):
         if ('X' in axis_letter or 'x' in axis_letter):
             return 'x'
         elif('Y' in axis_letter or 'y' in axis_letter):
             return 'y'
         elif('Z' in axis_letter or 'z' in axis_letter):
             return 'z'
+    else:
+        return axis_letter
 
+
+"""
+methohd number is an enum from 0 to 1 ==2 methodes at all
+
+number 0 is for limbs that has  rotation from  start to end like shoulder or leg(tigh)
+
+number 1 has corrector gp for joints that has rotation fram end to start like Wrist or ankle this is different orient
+constraint on Role_End transform and extra overhead and should connect forward axis (rotatex) to ctl (rotatex)
+"""
 def Create_Roler(start_jnt='',end_jnt='',Roler_jnt='',target_name='',
-                 role_count=1,forward_axis='X',up_axis='Y'):
+                 role_count=1,forward_axis='X',up_axis='Y',methode_number=0,ctl='pass it if the method number is 1'):
     Role_list=[]
     mastergp=cmd.createNode('transform',n=start_jnt[0][0]+'_'+target_name+'_Master_Gp')
     start=cmd.createNode('transform',n=start_jnt[0][0]+'_'+target_name+'_Role_Start')
@@ -1399,20 +1411,34 @@ def Create_Roler(start_jnt='',end_jnt='',Roler_jnt='',target_name='',
     cmd.parent(start,mastergp)
     end=cmd.createNode('transform',n=start_jnt[0][0]+'_'+target_name+'_Role_End')
     cmd.parent(end,mastergp)
+    if methode_number==1:
+        Role_end_correction_gp=cmd.createNode('transform',n=start_jnt[0][0]+'_'+target_name+'_Role_end_correction_gp')
+        cmd.parent(Role_end_correction_gp,mastergp)
+        Role_end_corrector=cmd.createNode('transform',n=start_jnt[0][0]+'_'+target_name+'_Role_end_corrector')
+        cmd.parent(Role_end_corrector,Role_end_correction_gp)
     temp_role_list=[]
     for i in range(role_count):
         role=cmd.createNode('transform',n=start_jnt[0][0]+'_'+target_name+'_Role_'+str(i+1))
         cmd.parent(role,mastergp)
         Role_list.append(role)
         temp_role_list.append(role)
+        cmd.setAttr('%s.displayLocalAxis' %(role),1)
     Role_list.append(end)
     Move_obj(mastergp,start_jnt)
     cmd.pointConstraint(start_jnt,mastergp)
     cmd.pointConstraint(end_jnt,end,mo=0)
-    cmd.orientConstraint(Roler_jnt,end,mo=1)
-    cmd.aimConstraint(end,start,mo=0,aim=Letter_To_Axis(forward_axis),
+    if methode_number==0:
+        cmd.orientConstraint(Roler_jnt,end,mo=1)
+        cmd.aimConstraint(end,start,mo=0,aim=Letter_To_Axis(forward_axis),
                       u=Letter_To_Axis(up_axis),wut='object',wuo=mastergp,sk=str(Pure_Axis_Letter(forward_axis)).lower())
-
+    else:
+        cmd.pointConstraint(end_jnt,Role_end_correction_gp,mo=0)
+        cmd.orientConstraint(start_jnt,Role_end_correction_gp,mo=1)
+        cmd.orientConstraint(Role_end_corrector,end,mo=1)
+        axes=Pure_Axis_Letter(str(forward_axis).lower())
+        cmd.connectAttr('%s.r%s'%(ctl,axes),'%s.r%s'%(Role_end_corrector,axes))
+        cmd.aimConstraint(end,start,mo=0,aim=Letter_To_Axis(forward_axis),
+                      u=Letter_To_Axis(up_axis),wut='object',wuo=mastergp)
     for i,roll in enumerate(temp_role_list):
         pc=cmd.pointConstraint(start,end,roll,mo=0)[0]
         oc=cmd.orientConstraint(start,end,roll,mo=0)[0]
@@ -1440,9 +1466,9 @@ def Create_Arms_Roler():
     Create_Roler(start_jnt='R_Shoulder_Jnt',end_jnt='R_Elbow_Jnt',Roler_jnt='R_Shoulder_Jnt'
                  ,target_name='Shoulder',role_count=3,forward_axis='nX',up_axis='z')  
     Create_Roler(start_jnt='L_Elbow_Jnt',end_jnt='L_Wrist_Jnt',Roler_jnt='L_Wrist_Jnt'
-                 ,target_name='Wrist',role_count=3,forward_axis='X',up_axis='z')
+                 ,target_name='Wrist',role_count=3,forward_axis='X',up_axis='z',methode_number=1,ctl='curve5')
     Create_Roler(start_jnt='R_Elbow_Jnt',end_jnt='R_Wrist_Jnt',Roler_jnt='R_Wrist_Jnt',
-                 target_name='Wrist',role_count=3,forward_axis='nX',up_axis='z')
+                 target_name='Wrist',role_count=3,forward_axis='nX',up_axis='z',methode_number=1,ctl='curve6')
     
 def Create_Legs_Roler():
     Create_Roler(start_jnt='L_Foot_Jnt',end_jnt='L_Tigh_Jnt',Roler_jnt='L_Foot_Jnt',
@@ -1799,7 +1825,6 @@ def Ribbon_Setup(Nurbs='',numberOfFollicles=10,forward_axis='',have_isoparm=Fals
             tmp=cmd.parentConstraint(locators[i],jnt,mo=0)
             cmd.delete(tmp)
     else:
-
         Joint_Orienting(forward_axis=forward_axis,world_up_axis=world_up_axis,
                     jnts=folicol_jnt,based_on_object=1,parenting= 0)
     ctl_jnt=[]
@@ -1827,16 +1852,46 @@ def Ribbon_Setup(Nurbs='',numberOfFollicles=10,forward_axis='',have_isoparm=Fals
     for i,jnt in enumerate(folicol_jnt):
         cmd.parent(jnt,locators[i])
     fk_gp=Fk_Setup(fk_jnts=ctl_jnt,ctl=cmd.circle(r=ctl_radius)[0],scale=0,target=target,chain_together=chain_together)
-
     cmd.skinCluster(ctl_jnt,Nurbs,tsb=1,n='%s_nurbe_skin'%(Nurbs), bm=0, sm=0, nw=1)
     for i,jnt in enumerate(ctl_jnt):
         if i==0:continue
         cmd.parent(jnt,'%s_Jnt_Gp'%(target))
     #create fix joint from elbow to shoulder and wrist to elbow
+    if have_isoparm :
+        fix_upper_first = cmd.duplicate(folicol_jnt[0],name='fix_up1_Jnt',rc=1)[0]
+        fix_Middle_second=cmd.duplicate(folicol_jnt[numberOfFollicles/2],name='fix_Middle_Jnt',rc=1)[0]
+        fix_lower_first =cmd.duplicate(folicol_jnt[numberOfFollicles/2],name='fix_lower1_Jnt',rc=1)[0]
+        fix_last_second=cmd.duplicate(folicol_jnt[-1],name='fix_last_Jnt',rc=1)[0]
+        cmd.setAttr('%s.radius'%(fix_upper_first),1.5)
+        cmd.setAttr('%s.radius'%fix_Middle_second,3)
+        cmd.setAttr('%s.radius'%(fix_lower_first),1.5)
+        cmd.setAttr('%s.radius'%fix_last_second,3)
+        cmd.parent(fix_upper_first,fix_Middle_second)
+        cmd.parent(fix_lower_first,fix_last_second)
+        first_ctl=str(fk_gp[1][0]).strip('_Gp')
+        Mid_ctl=str(fk_gp[1][numberOfFollicles/2]).strip('_Gp')
+        last_ctl=str(fk_gp[1][-1]).strip('_Gp')
+        first=fix_Middle_second
+        last=fix_upper_first
+        #add sp_ikh the elb and wrist fix(just the head jnt)
+        ikhandle=cmd.ikHandle(sj=first,ee=last,n='Fix_up_SCS_IKH',sol='ikSCsolver')[0]
+        cmd.parent(ikhandle,first_ctl)
+        first=fix_last_second
+        last=fix_lower_first
+        ####Hide ikh
+        cmd.setAttr('%s.visibility'%(ikhandle),0)
+        ikhandle=cmd.ikHandle(sj=first,ee=last,n='Fix_lower_SCS_IKH',sol='ikSCsolver')[0]
+        cmd.parent(ikhandle,Mid_ctl)
+        cmd.parent(fix_last_second,last_ctl)
+        cmd.parent(fix_Middle_second,Mid_ctl)
+        ####Hide ikh
+        cmd.setAttr('%s.visibility'%(ikhandle),0)
+        Hide_Joints(jnts=[fix_lower_first,fix_upper_first])
+        cmd.skinCluster('%s_nurbe_skin'%(Nurbs),e=1,dr=4,ps=0,ns=10,lw=1,wt=0,ai=[fix_last_second,fix_Middle_second])
+        cmd.setAttr('%s.liw'%fix_Middle_second,0)
+        cmd.setAttr('%s.liw'%fix_last_second,0)
+        #skin them first line 1 after that 0.5
 
-    #add sp_ikh the elb and wrist fix(just the head jnt)
-
-    #skin them first line 1 after that 0.5
 
     master_gp=cmd.group(n='%s_Ribbon_GP'%(Nurbs),w=1,em=1)
     cmd.parent(Nurbs+'_RBN',master_gp)
@@ -1846,6 +1901,7 @@ def Ribbon_Setup(Nurbs='',numberOfFollicles=10,forward_axis='',have_isoparm=Fals
     Hide_Locators(locators)
     Hide_Joints(ctl_jnt)
     return fk_gp[1]
+    
     
     
 #####ctl count mode is ====>(0 = all ,1 = every other , 2 = every seconde )
@@ -1879,6 +1935,7 @@ def Cerate_Ribbon(ribbon_optional='',ribbon_name='',ribbon_direction='nZ',devisi
     fk_ctl_gps=Ribbon_Setup(Nurbs=oNurbs,numberOfFollicles=all_ctl_count,forward_axis=jnt_forward_axis,
               world_up_axis=jnt_wup_axis,have_isoparm=have_isoparm,number_of_ctl=ctl_count_mode,
               ctl_radius=ctl_radius,target=target_name,surface_based=surface_based,closed_loop=closed_loop,chain_together=chain_together)
+
     ######ReParenting
     if cubic_parenting:
         for i in range(all_ctl_count):
@@ -1968,15 +2025,13 @@ def Create_Ribbon_From_Curve(curve1='',curve2='',ribbon_name='ribbon',ctl_count_
 ####USAGE Number 2 +++++++(Curve for limbs )###########
 
 #########cubic parenting just work with 10 divesion and 3 or 4 main_ctl_count or it work with 2 or 3 in btw ctl between the relative main ctl(between_ctl_count=(devision/main_ctl_count))
-# Cerate_Ribbon(ribbon_optional='',ribbon_name='L_Leg',ribbon_direction='nZ',devision=10,have_isoparm=0,Length=10,
-#                   is_horizontal=False,jnt_forward_axis='X',jnt_wup_axis='Y',ctl_count_mode=0,ctl_radius=1,
-#                   target_name='Ribbon_Leg',main_ctl_count=3,cubic_parenting=True,closed_loop=False,chain_together=True)
+# arm lengh = 10 
+# leg lengh = 13
+Cerate_Ribbon(ribbon_optional='',ribbon_name='L_Arm',ribbon_direction='Z',devision=10,have_isoparm=1,Length=9.5,
+                  is_horizontal=False,jnt_forward_axis='X',jnt_wup_axis='Y',ctl_count_mode=0,ctl_radius=1,
+                  target_name='Ribbon_Arm',main_ctl_count=3,cubic_parenting=True,closed_loop=False,chain_together=True)
 
 ####USAGE Number 2 +++++++(Curve for limbs )###########
-
-
-
-
 
 # selection=cmd.ls(sl=1)
 # Write_Leg_Loc_File()
