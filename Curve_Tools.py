@@ -465,13 +465,25 @@ def Ribbon_Setup(Nurbs='',numberOfFollicles=10,forward_axis='',have_isoparm=Fals
         cmd.parent(fix_last_second,last_ctl)
         cmd.parent(fix_Middle_second,Mid_ctl)
         ####Hide ikh
+        skin_cluster_name='%s_nurbe_skin'%(Nurbs)
         cmd.setAttr('%s.visibility'%(ikhandle),0)
         Hide_Joints(jnts=[fix_lower_first,fix_upper_first])
-        cmd.skinCluster('%s_nurbe_skin'%(Nurbs),e=1,dr=4,ps=0,ns=10,lw=1,wt=0,ai=[fix_last_second,fix_Middle_second])
+        cmd.skinCluster(skin_cluster_name,e=1,dr=4,ps=0,ns=10,lw=1,wt=0,ai=[fix_last_second,fix_Middle_second])
         cmd.setAttr('%s.liw'%fix_Middle_second,0)
         cmd.setAttr('%s.liw'%fix_last_second,0)
         #skin them first line 1 after that 0.5
-
+        isoparm_count=1
+        number_of_cvs_in_column=4
+        number_of_cvs_in_row=curve_cvs = (len(cmd.ls( Nurbs+ ".cv[*]", flatten=True))/number_of_cvs_in_column)-isoparm_count
+        last_index_cv=number_of_cvs_in_row
+        mid_index_cv=(number_of_cvs_in_row/2)-isoparm_count
+        for i in range(number_of_cvs_in_column):
+           cmd.skinPercent(skin_cluster_name, Nurbs + ".cv[%s][%s]"%(mid_index_cv,i), transformValue=[(fix_Middle_second, 1.0)])
+           cmd.skinPercent(skin_cluster_name, Nurbs + ".cv[%s][%s]"%((mid_index_cv-1),i), transformValue=[(fix_Middle_second, 0.5)])
+           cmd.skinPercent(skin_cluster_name, Nurbs + ".cv[%s][%s]"%(last_index_cv,i), transformValue=[(fix_last_second, 1.0)])
+           cmd.skinPercent(skin_cluster_name, Nurbs + ".cv[%s][%s]"%((last_index_cv-1),i), transformValue=[(fix_last_second, 0.5)])
+        ###hide the iksc joints
+        Hide_Joints(jnts=[fix_Middle_second,fix_last_second])
     
 
     master_gp=cmd.group(n='%s_Ribbon_GP'%(Nurbs),w=1,em=1)
@@ -515,7 +527,7 @@ def Cerate_Ribbon(ribbon_optional='',ribbon_name='',ribbon_direction='nZ',devisi
     fk_ctl_gps=Ribbon_Setup(Nurbs=oNurbs,numberOfFollicles=all_ctl_count,forward_axis=jnt_forward_axis,
               world_up_axis=jnt_wup_axis,have_isoparm=have_isoparm,number_of_ctl=ctl_count_mode,
               ctl_radius=ctl_radius,target=target_name,surface_based=surface_based,closed_loop=closed_loop,chain_together=chain_together)
-
+    print(fk_ctl_gps)
     ######ReParenting
     if cubic_parenting:
         for i in range(all_ctl_count):
@@ -545,6 +557,7 @@ def Cerate_Ribbon(ribbon_optional='',ribbon_name='',ribbon_direction='nZ',devisi
                     elif j==2 or (j ==1 and between_ctl_count==2):
                         cmd.setAttr('%s.%s'%(tmp_pc,parent_ctl_list[i+1]+'W1'),between_ctl_count)
         cmd.parent(fk_ctl_gps[0],'%s_FK_Gp'%(target_name))
+    return fk_ctl_gps
 
 def conver_polymesh_to_curve(objList=''):
     edgeNum = cmd.polyEvaluate(edge=1)
@@ -610,6 +623,7 @@ Cerate_Ribbon(ribbon_optional='',ribbon_name='L_Leg',ribbon_direction='nZ',devis
                   target_name='Ribbon_Leg',main_ctl_count=3,cubic_parenting=True,closed_loop=False,chain_together=True)
 
 ####USAGE Number 2 +++++++(Curve for limbs )###########
+
 
 
 
