@@ -2,7 +2,6 @@ import os
 import maya.cmds as cmd
 import pymel.core as pm
 
-# selection= md.ls(sl=1)
 ###### pass Direction in this format
 ###### e.g X Y Z or nX nY nZ
 ###### return an array of float 
@@ -12,6 +11,13 @@ def Is_Negation(desired_direction=''):
         return -1
     else:
         return 1
+
+def Negate_Axis(desired_direction=''):
+    if 'n' in desired_direction or 'N' in desired_direction:
+        return str(desired_direction).lower().strip('n')    
+    else:
+        return str('n'+desired_direction).lower()
+
 def Letter_To_Axis(desired_direction=''):
     negate=-1
     if ('X' in desired_direction or 'x' in desired_direction):
@@ -489,7 +495,7 @@ def Ik_Setup(ik_jnts=[],ctl=[],ik_type='ikRPS',target='default',start_ik=0,end_i
     Lock_Hide(master_ctl,scale=1,visibility=1)
     return master_gp
 
-def IK2FK(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',blender_name=''):
+def IK2FK(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',scaling=False,blender_name=''):
     ik = ''
     fk = '' 
     skin = ''
@@ -515,25 +521,38 @@ def IK2FK(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',blender_name=''):
                                      n = "%s_R_BLEND"%skin )
         blendColors_translate = cmd.createNode("blendColors", 
                                      n = "%s_T_BLEND"%skin )
+        if scaling:
+            blendColors_scale = cmd.createNode("blendColors", 
+                                     n = "%s_S_BLEND"%skin )
         
         if just_ik==1:
             cmd.setAttr('%s.blender'%blendColors_rotate,1)
             cmd.setAttr('%s.blender'%blendColors_translate,1)
+            if scaling:
+                cmd.setAttr('%s.blender'%blendColors_scale,1)
 
         attr_rotate = "rotate"
         attr_translate = "translate"
+        attr_scale = "scale"
 
         cmd.connectAttr( "%s.%s"%(ik, attr_rotate),
                          "%s.color1"%blendColors_rotate, f=1)
         
         cmd.connectAttr( "%s.%s"%(ik, attr_translate),
                          "%s.color1"%blendColors_translate, f=1)
+        if scaling:
+            cmd.connectAttr( "%s.%s"%(ik, attr_scale),
+                         "%s.color1"%blendColors_scale, f=1)
         if just_ik==0:
             cmd.connectAttr( "%s.%s"%(fk, attr_rotate), "%s.color2"%blendColors_rotate, f=1)
             cmd.connectAttr( "%s.%s"%(fk, attr_translate), "%s.color2"%blendColors_translate, f=1)
+            if scaling:
+                cmd.connectAttr( "%s.%s"%(fk, attr_scale), "%s.color2"%blendColors_scale, f=1)
 
         cmd.connectAttr( "%s.output"%blendColors_rotate, "%s.%s"%(skin, attr_rotate), f=1)
         cmd.connectAttr( "%s.output"%blendColors_translate, "%s.%s"%(skin, attr_translate), f=1)
+        if scaling:
+            cmd.connectAttr( "%s.output"%blendColors_scale, "%s.%s"%(skin, attr_scale), f=1)
 
         if just_ik==0:
             attrExists = cmd.attributeQuery(attrName, node = blend_ctl, exists = True)
@@ -541,6 +560,9 @@ def IK2FK(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',blender_name=''):
                 cmd.addAttr(blend_ctl, ln=attrName, at = "double", dv=0, min=0, max=1, keyable = True)
             cmd.connectAttr( "%s.%s"%(blend_ctl, attrName), "%s.blender"%blendColors_rotate, f=1)
             cmd.connectAttr( "%s.%s"%(blend_ctl, attrName), "%s.blender"%blendColors_translate, f=1)
+            if scaling:
+                cmd.connectAttr( "%s.%s"%(blend_ctl, attrName), "%s.blender"%blendColors_scale, f=1)
+    
     #hide fk and ik ctls based on ik2fk value
     if just_ik==0:
         rvs=cmd.createNode('reverse',n=blender_name+jnts[0]+'_Vis_RVS')
@@ -575,7 +597,7 @@ def IK2FK(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',blender_name=''):
             cmd.scale(0.3,0.3,0.3,blend_gp)
         Lock_Hide(blend_ctl,scale=1,rotate=1,translate=1,visibility=1)
 
-def IK2FKFootRole(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',blender_name=''):
+def IK2FKFootRole(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',scaling=False,blender_name=''):
     ik = ''
     fk = '' 
     skin = ''
@@ -603,6 +625,12 @@ def IK2FKFootRole(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',blender_name=''):
                          '%s.%sW0'%(p_c,fk),f=1)
         cmd.connectAttr ("%s.outColorG"%(cond_node),
                          '%s.%sW1'%(p_c,ik),f=1)  
+        if scaling:
+            s_c=cmd.scaleConstraint(fk,ik,skin,mo=1)[0]
+            cmd.connectAttr ("%s.outColorR"%(cond_node),
+                         '%s.%sW0'%(s_c,fk),f=1)
+            cmd.connectAttr ("%s.outColorG"%(cond_node),
+                         '%s.%sW1'%(s_c,ik),f=1)  
 
 
     #hide fk and ik ctls based on ik2fk value
@@ -905,9 +933,9 @@ def Finger_Rig(name_array=[],forward_axis='',up_axis='',mirror_axis=''
     # cmd.delete(all=1,ch=1)
     cmd.parent(Ik_Setup(ik_jnts=R_ik_jnt,ctl=ctls_ik2,ik_type=ik_type,target=blender_name,start_ik=start_ik,end_ik=end_ik,is_advance_ik=False),R_ik_gp)
     # cmd.delete(all=1,ch=1)
-    IK2FK(jnts=L_Jnt,fk_jnt=L_fk_jnt,ik_jnt=L_ik_jnt,blend_ctl=blend_ctl1,blender_name=blender_name)
+    IK2FK(jnts=L_Jnt,fk_jnt=L_fk_jnt,ik_jnt=L_ik_jnt,blend_ctl=blend_ctl1,scaling=True,blender_name=blender_name)
     # cmd.delete(all=1,ch=1)
-    IK2FK(jnts=R_jnt,fk_jnt=R_fk_jnt,ik_jnt=R_ik_jnt,blend_ctl=blend_ctl2,blender_name=blender_name)
+    IK2FK(jnts=R_jnt,fk_jnt=R_fk_jnt,ik_jnt=R_ik_jnt,blend_ctl=blend_ctl2,scaling=True,blender_name=blender_name)
     # cmd.delete(all=1,ch=1)
     Hide_Joints(L_fk_jnt)
     Hide_Joints(L_ik_jnt)
@@ -1233,8 +1261,8 @@ def Feets_V2(role_ctl='',fk_ctl=''):
     r_footrole_gp=cmd.group(n='R_FootRole_Gp',w=1,em=1)
     cmd.parent(r_p2_gp,r_footrole_gp)
     cmd.parent(r_p1_gp,r_footrole_gp)
-    IK2FKFootRole(jnts=L_Jnt,fk_jnt=L_P2_Jnt,ik_jnt=L_P1_Jnt,blend_ctl='L_Leg_ik2fk',blender_name='Leg')
-    IK2FKFootRole(jnts=R_Jnt,fk_jnt=R_P2_Jnt,ik_jnt=R_P1_Jnt,blend_ctl='R_Leg_ik2fk',blender_name='Leg')
+    IK2FKFootRole(jnts=L_Jnt,fk_jnt=L_P2_Jnt,ik_jnt=L_P1_Jnt,blend_ctl='L_Leg_ik2fk',scaling=True,blender_name='Leg')
+    IK2FKFootRole(jnts=R_Jnt,fk_jnt=R_P2_Jnt,ik_jnt=R_P1_Jnt,blend_ctl='R_Leg_ik2fk',scaling=True,blender_name='Leg')
 
 def Clavical_Rig(ctl=''):
     name=['Clavical']
@@ -1618,6 +1646,13 @@ def Full_Legs():
     Lock_Hide(r_loc_ctl,scale=1,visibility=1)
     # Create_Legs_Twisters()
     Create_Legs_Roler()
+    Create_Ribbon_Bendy_for_limb(ribbon_name='L_Leg',direction='nz',devision=10,lenght=10,is_horizontal=True,jnt_f='X',jnt_up='Y',ctl_mode=0,ctl_radius=1,
+                                 target_name='L_Ribbon_Leg',cubic_parenting=False,chain_together=False,scaling=True,
+                                 in_between_ctls_stay_between_parents=True,main_jnts=['L_Leg_Jnt','L_Tigh_Jnt','L_Foot_Jnt'])
+    
+    Create_Ribbon_Bendy_for_limb(ribbon_name='R_Leg',direction='z',devision=10,lenght=10,is_horizontal=True,jnt_f='nX',jnt_up='Y',ctl_mode=0,ctl_radius=1,
+                                 target_name='R_Ribbon_Leg',cubic_parenting=False,chain_together=False,scaling=True,
+                                 in_between_ctls_stay_between_parents=True,main_jnts=['R_Leg_Jnt','R_Tigh_Jnt','R_Foot_Jnt'])
 
 def Full_Hands():
     selection=cmd.ls(sl=1)
@@ -1690,11 +1725,15 @@ def Full_Hands():
     cmd.setAttr('%s.visibility'%(r_loc_dummy),0)
     # Create_Arms_Twisters()
     list_of_rolers_arms=Create_Arms_Roler()
-    Create_Ribbon_Bendy_for_limb(name='L_Arm',direction='z',devision=10,lenght=10,is_horizontal=True,jnt_f='X',jnt_up='Y',ctl_mode=0,ctl_radius=1,
-                                 target_name='Ribon_L_Arm',role_bones_array=list_of_rolers_arms[0],cubic_parenting=False,closed_loop=False,chain_together=False)
-    Create_Ribbon_Bendy_for_limb(name='R_Arm',direction='z',devision=10,lenght=10,is_horizontal=True,jnt_f='nX',jnt_up='Y',ctl_mode=0,ctl_radius=1,
-                                 target_name='R_Ribbon_Arm',role_bones_array=list_of_rolers_arms[1],cubic_parenting=False,closed_loop=False,chain_together=False,point_inbetween=True)
-    # cmd.delete(all=1,ch=1)
+
+    Create_Ribbon_Bendy_for_limb(ribbon_name='L_Arm',direction='z',devision=10,lenght=10,is_horizontal=True,jnt_f='X',jnt_up='Y',ctl_mode=0,ctl_radius=1,
+                                 target_name='L_Ribbon_Arm',cubic_parenting=False,chain_together=False,scaling=True,
+                                 in_between_ctls_stay_between_parents=True,main_jnts=['L_Shoulder_Jnt','L_Elbow_Jnt','L_Wrist_Jnt'])
+    
+    Create_Ribbon_Bendy_for_limb(ribbon_name='R_Arm',direction='nz',devision=10,lenght=10,is_horizontal=True,jnt_f='nX',jnt_up='Y',ctl_mode=0,ctl_radius=1,
+                                 target_name='R_Ribbon_Arm',cubic_parenting=False,chain_together=False,scaling=True,
+                                 in_between_ctls_stay_between_parents=True,main_jnts=['R_Shoulder_Jnt','R_Elbow_Jnt','R_Wrist_Jnt'])
+    
 
 
 
@@ -1833,7 +1872,7 @@ def pin_to_surface(oNurbs, sourceObj=None, uPos=0.5, vPos=0.5):
 
 ########number of ctl ==(0 = all ,1 = every other , 2,every seconde )
 def Ribbon_Setup(Nurbs='',numberOfFollicles=10,forward_axis='',have_isoparm=False,world_up_axis='',
-                 number_of_ctl=0,ctl_radius=1,target='Ribbon',surface_based=False,closed_loop=False,chain_together=False):
+                 number_of_ctl=0,ctl_radius=1,target='Ribbon',surface_based=False,closed_loop=False,chain_together=False,scaling=False):
     paramLengthU = pm.PyNode(Nurbs).getShape().minMaxRangeU.get()
     locators=[]
     for i in range(numberOfFollicles):
@@ -1887,13 +1926,18 @@ def Ribbon_Setup(Nurbs='',numberOfFollicles=10,forward_axis='',have_isoparm=Fals
     #skin the fk joints to nurb plane 
     for i,jnt in enumerate(folicol_jnt):
         cmd.parent(jnt,locators[i])
-    fk_gp=Fk_Setup(fk_jnts=ctl_jnt,ctl=cmd.circle(r=ctl_radius)[0],scale=0,target=target,chain_together=chain_together)
+    fk_gp=Fk_Setup(fk_jnts=ctl_jnt,ctl=cmd.circle(r=ctl_radius)[0],scale=scaling,target=target,chain_together=chain_together)
     cmd.skinCluster(ctl_jnt,Nurbs,tsb=1,n='%s_nurbe_skin'%(Nurbs), bm=0, sm=0, nw=1)
     for i,jnt in enumerate(ctl_jnt):
         if i==0:continue
         cmd.parent(jnt,'%s_Jnt_Gp'%(target))
+
+    if scaling:
+       for i in range(len(fk_gp[1])):
+            cmd.scaleConstraint(str(fk_gp[1][i]).strip('_Gp'),locators[i])
+
     #create fix joint from elbow to shoulder and wrist to elbow
-    if have_isoparm :
+    if have_isoparm and chain_together==False:
         fix_upper_first = cmd.duplicate(folicol_jnt[0],name=target+'fix_up1_Jnt',rc=1)[0]
         fix_Middle_second=cmd.duplicate(folicol_jnt[numberOfFollicles/2],name=target+'fix_Middle_Jnt',rc=1)[0]
         fix_lower_first =cmd.duplicate(folicol_jnt[numberOfFollicles/2],name=target+'fix_lower1_Jnt',rc=1)[0]
@@ -1910,21 +1954,23 @@ def Ribbon_Setup(Nurbs='',numberOfFollicles=10,forward_axis='',have_isoparm=Fals
         first=fix_Middle_second
         last=fix_upper_first
         #add sp_ikh the elb and wrist fix(just the head jnt)
-        ikhandle=cmd.ikHandle(sj=first,ee=last,n=target+'Fix_up_SCS_IKH',sol='ikSCsolver')[0]
-        cmd.connectAttr("%s.t"%(str(first_ctl)+'_Gp'),"%s.t"%(ikhandle))
-        cmd.parent(ikhandle,target+'_FK_Gp')
+        up_ikhandle=cmd.ikHandle(sj=first,ee=last,n=target+'Fix_up_SCS_IKH',sol='ikSCsolver')[0]
+        
+        cmd.connectAttr("%s.t"%(str(first_ctl)+'_Gp'),"%s.t"%up_ikhandle)
+        cmd.parent(up_ikhandle,target+'_FK_Gp')
         first=fix_last_second
         last=fix_lower_first
         ####Hide ikh
-        cmd.setAttr('%s.visibility'%(ikhandle),0)
-        ikhandle=cmd.ikHandle(sj=first,ee=last,n=target+'Fix_lower_SCS_IKH',sol='ikSCsolver')[0]
-        cmd.connectAttr("%s.t"%(str(Mid_ctl)+'_Gp'),"%s.t"%(ikhandle))
-        cmd.parent(ikhandle,target+'_FK_Gp')
+        cmd.setAttr('%s.visibility'%up_ikhandle,0)
+        lower_ikhandle=cmd.ikHandle(sj=first,ee=last,n=target+'Fix_lower_SCS_IKH',sol='ikSCsolver')[0]
+        
+        cmd.connectAttr("%s.t"%(str(Mid_ctl)+'_Gp'),"%s.t"%lower_ikhandle)
+        cmd.parent(lower_ikhandle,target+'_FK_Gp')
         cmd.parent(fix_last_second,last_ctl)
         cmd.parent(fix_Middle_second,Mid_ctl)
         ####Hide ikh
         skin_cluster_name='%s_nurbe_skin'%(Nurbs)
-        cmd.setAttr('%s.visibility'%(ikhandle),0)
+        cmd.setAttr('%s.visibility'%lower_ikhandle,0)
         Hide_Joints(jnts=[fix_lower_first,fix_upper_first])
         cmd.skinCluster(skin_cluster_name,e=1,dr=4,ps=0,ns=10,lw=1,wt=0,ai=[fix_last_second,fix_Middle_second])
         cmd.setAttr('%s.liw'%fix_Middle_second,0)
@@ -1951,7 +1997,9 @@ def Ribbon_Setup(Nurbs='',numberOfFollicles=10,forward_axis='',have_isoparm=Fals
     #hide the locs and ctl_jnts
     Hide_Locators(locators)
     Hide_Joints(ctl_jnt)
-    return fk_gp[1]
+
+    return [fk_gp[1],[fix_Middle_second,fix_last_second]]
+
     
     
 #####ctl count mode is ====>(0 = all ,1 = every other , 2 = every seconde )
@@ -1961,10 +2009,10 @@ def Ribbon_Setup(Nurbs='',numberOfFollicles=10,forward_axis='',have_isoparm=Fals
 #####cubic_parenting is ====> if its Flase parent them like the chain , if True parent them like the bipad or cubic
 #####inbetween_ctls_point_toparent is ====> if you want to dont do parenting and the ctls are free from each other and the are not chain to gether but you 
 #####       want to the parent (3 main ctls ) point constraint them to gether 
-def Cerate_Ribbon(ribbon_optional='',ribbon_name='',ribbon_direction='nZ',devision=10,have_isoparm=False,Length=10,
+def Cerate_Ribbon(ribbon_optional='',ribbon_name='',ribbon_direction='nZ',devision=10,have_isoparm=False,Length=10,scaling=False,
                   is_horizontal=False,jnt_forward_axis='',jnt_wup_axis='',ctl_count_mode=0,ctl_radius=1,
-                  target_name='',main_ctl_count=3,cubic_parenting=True,closed_loop=False,chain_together=True,inbetween_ctls_point_toparent=True):
-    if inbetween_ctls_point_toparent:
+                  target_name='',main_ctl_count=3,cubic_parenting=True,closed_loop=False,chain_together=True,in_between_ctls_stay_between_parents=True,main_jnts=[]):
+    if in_between_ctls_stay_between_parents:
         chain_together=False
         cubic_parenting=False
     oNurbs=''
@@ -1987,9 +2035,12 @@ def Cerate_Ribbon(ribbon_optional='',ribbon_name='',ribbon_direction='nZ',devisi
         print(between_ctl_count)
         print(all_ctl_count)
         print(row_count)
-    fk_ctl_gps=Ribbon_Setup(Nurbs=oNurbs,numberOfFollicles=all_ctl_count,forward_axis=jnt_forward_axis,
+    temp=Ribbon_Setup(Nurbs=oNurbs,numberOfFollicles=all_ctl_count,forward_axis=jnt_forward_axis,
               world_up_axis=jnt_wup_axis,have_isoparm=have_isoparm,number_of_ctl=ctl_count_mode,
-              ctl_radius=ctl_radius,target=target_name,surface_based=surface_based,closed_loop=closed_loop,chain_together=chain_together)
+              ctl_radius=ctl_radius,target=target_name,surface_based=surface_based,closed_loop=closed_loop,chain_together=chain_together,scaling=scaling)
+   
+    fk_ctl_gps=temp[0]
+    ikhandles=temp[1]
 
     ######ReParenting
     if cubic_parenting:
@@ -2020,16 +2071,24 @@ def Cerate_Ribbon(ribbon_optional='',ribbon_name='',ribbon_direction='nZ',devisi
                     elif j==2 or (j ==1 and between_ctl_count==2):
                         cmd.setAttr('%s.%s'%(tmp_pc,parent_ctl_list[i+1]+'W1'),between_ctl_count)
         cmd.parent(fk_ctl_gps[0],'%s_FK_Gp'%(target_name))
-    if inbetween_ctls_point_toparent:
+    if in_between_ctls_stay_between_parents:
         parent_ctl_list=[]
         for i in range(row_count+1):
             index=i*(between_ctl_count+1)
             parent_ctl_list.append(cmd.listRelatives(fk_ctl_gps[index],c=1)[0])
+        
+        cmd.aimConstraint(ikhandles[0],parent_ctl_list[0]+'_Gp',mo=0,aim=Letter_To_Axis(jnt_forward_axis),
+                     u=Letter_To_Axis(Pure_Axis_Letter(ribbon_direction)),wut='objectrotation',wuo=ikhandles[0],wu=Letter_To_Axis(Pure_Axis_Letter(ribbon_direction)))
         for i in range(row_count+1):
             for j in range(between_ctl_count):
                 index=(j+1)+(i*(between_ctl_count+1))
                 if index<all_ctl_count:
                     tmp_pc=cmd.pointConstraint(parent_ctl_list[i],parent_ctl_list[i+1],fk_ctl_gps[index], mo=0)[0]
+                    ikh_index=0
+                    if index>(all_ctl_count/2):
+                        ikh_index+=1
+                    cmd.aimConstraint(ikhandles[ikh_index],fk_ctl_gps[index],mo=0,aim=Letter_To_Axis(jnt_forward_axis),
+                      u=Letter_To_Axis(Pure_Axis_Letter(ribbon_direction)),wut='objectrotation',wuo=ikhandles[ikh_index],wu=Letter_To_Axis(Pure_Axis_Letter(ribbon_direction)))
                     if j==0:
                         cmd.setAttr('%s.%s'%(tmp_pc,parent_ctl_list[i]+'W0'),between_ctl_count)
                     # elif j==2:
@@ -2042,6 +2101,12 @@ def Cerate_Ribbon(ribbon_optional='',ribbon_name='',ribbon_direction='nZ',devisi
             if i==0:
                 continue
             cmd.parent(fk_ctl_gps[i],'%s_FK_Gp'%(target_name))
+        
+        
+        cmd.aimConstraint(ikhandles[1],parent_ctl_list[1]+'_Gp',mo=0,aim=Letter_To_Axis(jnt_forward_axis),
+                      u=Letter_To_Axis(Pure_Axis_Letter(ribbon_direction)),wut='objectrotation',wuo=ikhandles[ikh_index],wu=Letter_To_Axis(Pure_Axis_Letter(ribbon_direction)))
+        cmd.orientConstraint(main_jnts[-1],parent_ctl_list[-1]+'_Gp',mo=0)
+       
         
     return fk_ctl_gps
     
@@ -2074,27 +2139,42 @@ def Convert_Edges_To_Curve():
     cmd.polyToCurve(form=2,degree=3,conformToSmoothMeshPreview=1)
     return edgeNum
 
-def Create_Ribbon_From_Curve(curve1='',curve2='',ribbon_name='ribbon',ctl_count_mode=0,edge_count=1,closed_loop=True,chain_together=False):
+def Create_Ribbon_From_Curve(curve1='',curve2='',ribbon_name='ribbon',ctl_count_mode=0,edge_count=1,closed_loop=True,chain_together=False,scaling=False,):
     nurbe=cmd.loft(curve1,curve2,ch=1,u=1,c=0,ar=1,d=3,ss=1,rn=0,po=0,rsn=1)[0]
-    Cerate_Ribbon(ribbon_optional=nurbe,ribbon_name=ribbon_name,devision=edge_count+1,Length=10,
+    Cerate_Ribbon(ribbon_optional=nurbe,ribbon_name=ribbon_name,devision=edge_count+1,Length=10,scaling=scaling,
                   is_horizontal=False,ctl_count_mode=ctl_count_mode,ctl_radius=0.5,
                   target_name='Rifbbon2',cubic_parenting=0,closed_loop=closed_loop,chain_together=chain_together)
 
-def Create_Ribbon_Bendy_for_limb(name='',direction='nz',devision=10,lenght=10,is_horizontal=False,jnt_f='x',jnt_up='y',ctl_mode=0,ctl_radius=1,target_name='',role_bones_array=[],cubic_parenting=False,closed_loop=False,chain_together=True,point_inbetween=True):
-    ctl_gps=Cerate_Ribbon(ribbon_optional='',ribbon_name=name,ribbon_direction=direction,devision=devision,have_isoparm=True,Length=lenght,
-                  is_horizontal=is_horizontal,jnt_forward_axis=jnt_f,jnt_wup_axis=jnt_up,ctl_count_mode=ctl_mode,ctl_radius=ctl_radius,
-                  target_name=target_name,main_ctl_count=3,cubic_parenting=cubic_parenting,closed_loop=closed_loop,chain_together=chain_together,inbetween_ctls_point_toparent=point_inbetween)
-    cmd.pointConstraint(role_bones_array[0][0]+'_Shoulder_Jnt',ctl_gps[0],mo=0)
-    midle_index=len(ctl_gps)/2
+def Create_Ribbon_Bendy_for_limb(ribbon_name='',scaling=False,direction='nz',devision=10,lenght=10,is_horizontal=False,jnt_f='x',jnt_up='y',ctl_mode=0,ctl_radius=1,target_name='',
+                                cubic_parenting=False,chain_together=False,in_between_ctls_stay_between_parents=True,main_jnts=[]):
+    
+
+
+    all_ribbon_ctl_gps=Cerate_Ribbon(ribbon_optional='',ribbon_name=ribbon_name,ribbon_direction=direction,devision=devision,have_isoparm=True,Length=lenght,
+                        is_horizontal=is_horizontal,jnt_forward_axis=jnt_f,jnt_wup_axis=jnt_up,ctl_count_mode=ctl_mode,ctl_radius=ctl_radius,scaling=scaling,
+                        target_name=target_name,main_ctl_count=3,cubic_parenting=cubic_parenting,chain_together=chain_together,closed_loop=False,
+                        in_between_ctls_stay_between_parents=in_between_ctls_stay_between_parents,main_jnts=main_jnts)
+    
+    Move_obj(all_ribbon_ctl_gps[0],main_jnts[0])
+    cmd.pointConstraint(main_jnts[0],all_ribbon_ctl_gps[0],mo=0)
+
+    midle_index=len(all_ribbon_ctl_gps)/2
     if midle_index%2 != 0:
         midle_index+=1
     print(midle_index)
-    cmd.pointConstraint(role_bones_array[0][0]+'_Elbow_Jnt',ctl_gps[midle_index],mo=0)
-    cmd.pointConstraint(role_bones_array[0][0]+'_Wrist_Jnt',ctl_gps[-1],mo=0)
-    for i,gp in enumerate(ctl_gps):
-        if(i==0 or i==midle_index or i==(len(ctl_gps)-1)):
-            continue
-        # cmd.orientConstraint(role_bones_array[i],ctl_gps[i],mo=0)
+
+    Move_obj(all_ribbon_ctl_gps[midle_index],main_jnts[1])
+    cmd.pointConstraint(main_jnts[1],all_ribbon_ctl_gps[midle_index],mo=0)
+
+
+    Move_obj(all_ribbon_ctl_gps[-1],main_jnts[-1])
+    cmd.pointConstraint(main_jnts[-1],all_ribbon_ctl_gps[-1],mo=0)
+
+    cmd.orientConstraint(main_jnts[0],target_name+'Fix_up_SCS_IKH',mo=0)
+    cmd.orientConstraint(main_jnts[0],target_name+'Fix_lower_SCS_IKH',mo=0)
+    # R_Ribbon_ArmFix_up_SCS_IKH
+    # R_Ribbon_ArmFix_lower_SCS_IKH
+
 
 
 ####USAGE Number 1 +++++++(Curve from edge)###########
@@ -2136,6 +2216,6 @@ def Create_Ribbon_Bendy_for_limb(name='',direction='nz',devision=10,lenght=10,is
 # Write_FootRoleV2_Loc_File()
 # Write_Clavical_Loc_File()
 
-Full_Hands()
-# Full_Legs()
+# Full_Hands()
+Full_Legs()
 # Init_All_Locs()
