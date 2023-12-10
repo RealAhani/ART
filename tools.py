@@ -1460,7 +1460,7 @@ def Create_Roler(start_jnt='',end_jnt='',Roler_jnt='',target_name='',
         cmd.parent(role,mastergp)
         Role_list.append(role)
         temp_role_list.append(role)
-        cmd.setAttr('%s.displayLocalAxis' %(role),1)
+        # cmd.setAttr('%s.displayLocalAxis' %(role),1)
     Role_list.append(end)
     Move_obj(mastergp,start_jnt)
     cmd.pointConstraint(start_jnt,mastergp)
@@ -1726,13 +1726,33 @@ def Full_Hands():
     # Create_Arms_Twisters()
     list_of_rolers_arms=Create_Arms_Roler()
 
-    Create_Ribbon_Bendy_for_limb(ribbon_name='L_Arm',direction='z',devision=10,lenght=10,is_horizontal=True,jnt_f='X',jnt_up='Y',ctl_mode=0,ctl_radius=1,
+    L_folicol_jnt=Create_Ribbon_Bendy_for_limb(ribbon_name='L_Arm',direction='z',devision=10,lenght=10,is_horizontal=True,jnt_f='X',jnt_up='Y',ctl_mode=0,ctl_radius=1,
                                  target_name='L_Ribbon_Arm',cubic_parenting=False,chain_together=False,scaling=True,
                                  in_between_ctls_stay_between_parents=True,main_jnts=['L_Shoulder_Jnt','L_Elbow_Jnt','L_Wrist_Jnt'])
     
-    Create_Ribbon_Bendy_for_limb(ribbon_name='R_Arm',direction='nz',devision=10,lenght=10,is_horizontal=True,jnt_f='nX',jnt_up='Y',ctl_mode=0,ctl_radius=1,
+    R_folicol_jnt=Create_Ribbon_Bendy_for_limb(ribbon_name='R_Arm',direction='nz',devision=10,lenght=10,is_horizontal=True,jnt_f='nX',jnt_up='Y',ctl_mode=0,ctl_radius=1,
                                  target_name='R_Ribbon_Arm',cubic_parenting=False,chain_together=False,scaling=True,
                                  in_between_ctls_stay_between_parents=True,main_jnts=['R_Shoulder_Jnt','R_Elbow_Jnt','R_Wrist_Jnt'])
+    
+    L_Org_Jnts=Create_Joints(Locators_List=L_folicol_jnt,Name_List=['Org_Shoulder_Jnt','Org_Shoulder_Role1_Jnt','Org_Shoulder_Role2_Jnt','Org_Shoulder_Role3_Jnt',
+                                                                    'Org_Elbow_Jnt',
+                                                                    'Org_Wrist_Role1_Jnt','Org_Wrist_Role2_Jnt','Org_Wrist_Role3_Jnt','Org_Wrist_Jnt'],prefix='L_',suffix='')
+    
+    R_Org_Jnts=Create_Joints(Locators_List=R_folicol_jnt,Name_List=['Org_Shoulder_Jnt','Org_Shoulder_Role1_Jnt','Org_Shoulder_Role2_Jnt','Org_Shoulder_Role3_Jnt',
+                                                                    'Org_Elbow_Jnt',
+                                                                    'Org_Wrist_Role1_Jnt','Org_Wrist_Role2_Jnt','Org_Wrist_Role3_Jnt','Org_Wrist_Jnt'],prefix='R_',suffix='')
+    
+    Controle_Orginal_Join_Chain_Based_On_Other_Transform_Chain(Orginal_chain=L_Org_Jnts,transform_chain1=L_folicol_jnt,at_t_chain1=True,at_s_chain1=True,transform_chain2=list_of_rolers_arms[0],at_r_chain2=True)
+
+
+    Controle_Orginal_Join_Chain_Based_On_Other_Transform_Chain(Orginal_chain=R_Org_Jnts,transform_chain1=R_folicol_jnt,at_t_chain1=True,at_s_chain1=True,transform_chain2=list_of_rolers_arms[1],at_r_chain2=True)
+    ##############manual twiking for better rotation in elbow
+    L_elobw_correction_rotation=cmd.orientConstraint('L_Wrist_Role_Start','L_Shoulder_Role_End','L_Org_Elbow_Jnt',mo=0)[0]
+    R_elobw_correction_rotation=cmd.orientConstraint('R_Wrist_Role_Start','R_Shoulder_Role_End','R_Org_Elbow_Jnt',mo=0)[0]
+    cmd.setAttr('%s.L_Wrist_Role_StartW0'%(L_elobw_correction_rotation),4)
+    cmd.setAttr('%s.R_Wrist_Role_StartW0'%(R_elobw_correction_rotation),4)
+    Hide_Joints(L_folicol_jnt)
+    Hide_Joints(R_folicol_jnt)
     
 
 
@@ -1897,8 +1917,9 @@ def Ribbon_Setup(Nurbs='',numberOfFollicles=10,forward_axis='',have_isoparm=Fals
     #create joint for fk control
     if surface_based:
         for i,jnt in enumerate(folicol_jnt):
-            tmp=cmd.parentConstraint(locators[i],jnt,mo=0)
-            cmd.delete(tmp)
+            Move_obj(jnt,locators[i])
+            # tmp=cmd.parentConstraint(locators[i],jnt,mo=0)
+            # cmd.delete(tmp)
     else:
         Joint_Orienting(forward_axis=forward_axis,world_up_axis=world_up_axis,
                     jnts=folicol_jnt,based_on_object=1,parenting= 0)
@@ -1998,7 +2019,7 @@ def Ribbon_Setup(Nurbs='',numberOfFollicles=10,forward_axis='',have_isoparm=Fals
     Hide_Locators(locators)
     Hide_Joints(ctl_jnt)
 
-    return [fk_gp[1],[fix_Middle_second,fix_last_second]]
+    return [fk_gp[1],[fix_Middle_second,fix_last_second],folicol_jnt]
 
     
     
@@ -2041,6 +2062,7 @@ def Cerate_Ribbon(ribbon_optional='',ribbon_name='',ribbon_direction='nZ',devisi
    
     fk_ctl_gps=temp[0]
     ikhandles=temp[1]
+    folicol_jnt=temp[2]
 
     ######ReParenting
     if cubic_parenting:
@@ -2108,7 +2130,7 @@ def Cerate_Ribbon(ribbon_optional='',ribbon_name='',ribbon_direction='nZ',devisi
         cmd.orientConstraint(main_jnts[-1],parent_ctl_list[-1]+'_Gp',mo=0)
        
         
-    return fk_ctl_gps
+    return [fk_ctl_gps,folicol_jnt]
     
 
 def conver_polymesh_to_curve(objList=''):
@@ -2150,11 +2172,12 @@ def Create_Ribbon_Bendy_for_limb(ribbon_name='',scaling=False,direction='nz',dev
     
 
 
-    all_ribbon_ctl_gps=Cerate_Ribbon(ribbon_optional='',ribbon_name=ribbon_name,ribbon_direction=direction,devision=devision,have_isoparm=True,Length=lenght,
+    temp=Cerate_Ribbon(ribbon_optional='',ribbon_name=ribbon_name,ribbon_direction=direction,devision=devision,have_isoparm=True,Length=lenght,
                         is_horizontal=is_horizontal,jnt_forward_axis=jnt_f,jnt_wup_axis=jnt_up,ctl_count_mode=ctl_mode,ctl_radius=ctl_radius,scaling=scaling,
                         target_name=target_name,main_ctl_count=3,cubic_parenting=cubic_parenting,chain_together=chain_together,closed_loop=False,
                         in_between_ctls_stay_between_parents=in_between_ctls_stay_between_parents,main_jnts=main_jnts)
-    
+    all_ribbon_ctl_gps=temp[0]
+    folicol_jnt=temp[1]
     Move_obj(all_ribbon_ctl_gps[0],main_jnts[0])
     cmd.pointConstraint(main_jnts[0],all_ribbon_ctl_gps[0],mo=0)
 
@@ -2174,8 +2197,40 @@ def Create_Ribbon_Bendy_for_limb(ribbon_name='',scaling=False,direction='nz',dev
     cmd.orientConstraint(main_jnts[0],target_name+'Fix_lower_SCS_IKH',mo=0)
     # R_Ribbon_ArmFix_up_SCS_IKH
     # R_Ribbon_ArmFix_lower_SCS_IKH
+    return folicol_jnt
 
-
+def Controle_Orginal_Join_Chain_Based_On_Other_Transform_Chain(Orginal_chain=[],transform_chain1=[],at_t_chain1=False,at_r_chain1=False,at_s_chain1=False,transform_chain2=[],at_t_chain2=False,at_r_chain2=False,at_s_chain2=False,transform_chain3=[],at_t_chain3=False,at_r_chain3=False,at_s_chain3=False):
+    if len(transform_chain1)!=0:
+        if(at_t_chain1):
+            for i,tr in enumerate(transform_chain1): 
+                cmd.pointConstraint(tr,Orginal_chain[i],mo=0)
+        if(at_r_chain1):
+            for i,tr in enumerate(transform_chain1): 
+                cmd.orientConstraint(tr,Orginal_chain[i],mo=0)
+        if(at_s_chain1):
+            for i,tr in enumerate(transform_chain1): 
+                cmd.scaleConstraint(tr,Orginal_chain[i],mo=0)
+    if len(transform_chain2)!=0:
+        if(at_t_chain2):
+            for i,tr in enumerate(transform_chain2): 
+                cmd.pointConstraint(tr,Orginal_chain[i],mo=0)
+        if(at_r_chain2):
+            for i,tr in enumerate(transform_chain2): 
+                cmd.orientConstraint(tr,Orginal_chain[i],mo=0)
+        if(at_s_chain2):
+            for i,tr in enumerate(transform_chain2): 
+                cmd.scaleConstraint(tr,Orginal_chain[i],mo=0)
+    if len(transform_chain3)!=0: 
+        if(at_t_chain3):
+            for i,tr in enumerate(transform_chain3): 
+                cmd.pointConstraint(tr,Orginal_chain[i],mo=0)
+        if(at_r_chain3):
+            for i,tr in enumerate(transform_chain3): 
+                cmd.orientConstraint(tr,Orginal_chain[i],mo=0)
+        if(at_s_chain3):
+            for i,tr in enumerate(transform_chain1): 
+                cmd.scaleConstraint(tr,Orginal_chain[i],mo=0)
+    
 
 ####USAGE Number 1 +++++++(Curve from edge)###########
 
@@ -2216,6 +2271,6 @@ def Create_Ribbon_Bendy_for_limb(ribbon_name='',scaling=False,direction='nz',dev
 # Write_FootRoleV2_Loc_File()
 # Write_Clavical_Loc_File()
 
-# Full_Hands()
-Full_Legs()
+Full_Hands()
+# Full_Legs()
 # Init_All_Locs()
