@@ -1519,14 +1519,14 @@ def Create_Arms_Roler():
     return [l_arm_role,r_arm_role]
     
 def Create_Legs_Roler():
-    Create_Roler(start_jnt='L_Leg_Jnt',end_jnt='L_Tigh_Jnt',Roler_jnt='L_Leg_Jnt',
+    l_Leg_role=Create_Roler(start_jnt='L_Leg_Jnt',end_jnt='L_Tigh_Jnt',Roler_jnt='L_Leg_Jnt',
                   target_name='Leg',role_count=3,forward_axis='X',up_axis='Z',methode_number=1,ctl='L_Leg_ik2fk',rotate_order=4,add_atribiot_rotator=True)
-    Create_Roler(start_jnt='R_Leg_Jnt',end_jnt='R_Tigh_Jnt',Roler_jnt='R_Leg_Jnt',
+    r_Leg_role=Create_Roler(start_jnt='R_Leg_Jnt',end_jnt='R_Tigh_Jnt',Roler_jnt='R_Leg_Jnt',
                   target_name='Leg',role_count=3,forward_axis='nX',up_axis='Z',methode_number=1,ctl='R_Leg_ik2fk',rotate_order=4,add_atribiot_rotator=True)
     
-    Create_Roler(start_jnt='L_Foot_Jnt',end_jnt='L_Tigh_Jnt',Roler_jnt='L_Foot_Jnt',
+    l_ankel_role=Create_Roler(start_jnt='L_Foot_Jnt',end_jnt='L_Tigh_Jnt',Roler_jnt='L_Foot_Jnt',
                   target_name='Ankel',role_count=3,forward_axis='nX',up_axis='Z',methode_number=1,ctl='L_Leg_ik2fk',rotate_order=4,add_atribiot_rotator=True)
-    Create_Roler(start_jnt='R_Foot_Jnt',end_jnt='R_Tigh_Jnt',Roler_jnt='R_Foot_Jnt',
+    r_ankel_role=Create_Roler(start_jnt='R_Foot_Jnt',end_jnt='R_Tigh_Jnt',Roler_jnt='R_Foot_Jnt',
                   target_name='Ankel',role_count=3,forward_axis='X',up_axis='Z',methode_number=1,ctl='R_Leg_ik2fk',rotate_order=4,add_atribiot_rotator=True)
     
     '''
@@ -1534,9 +1534,13 @@ def Create_Legs_Roler():
     quick fix create an aim constraint from foot to knee 
     '''
     cmd.aimConstraint('L_Tigh_Jnt','L_Foot_Jnt',mo=0,aim=Letter_To_Axis('nx'),
-                      u=Letter_To_Axis('Z'),wut='object',wuo='R_Tigh_Jnt',sk=str(Pure_Axis_Letter('x')).lower())
+                      u=Letter_To_Axis('Z'),wut='object',wuo='L_Tigh_Jnt',sk=str(Pure_Axis_Letter('x')).lower())
     cmd.aimConstraint('R_Tigh_Jnt','R_Foot_Jnt',mo=0,aim=Letter_To_Axis('x'),
                       u=Letter_To_Axis('Z'),wut='object',wuo='R_Tigh_Jnt',sk=str(Pure_Axis_Letter('x')).lower())
+    
+    l_leg_role=[l_Leg_role[0],l_Leg_role[1],l_Leg_role[2],l_Leg_role[3],l_ankel_role[0],l_ankel_role[1],l_ankel_role[2],l_ankel_role[3],l_ankel_role[4]]
+    r_leg_role=[r_Leg_role[0],r_Leg_role[1],r_Leg_role[2],r_Leg_role[3],r_ankel_role[0],r_ankel_role[1],r_ankel_role[2],r_ankel_role[3],r_ankel_role[4]]
+    return [l_leg_role,r_leg_role]
 
 
 #1=ctl
@@ -1645,14 +1649,32 @@ def Full_Legs():
     Lock_Hide(l_loc_ctl,scale=1,visibility=1)
     Lock_Hide(r_loc_ctl,scale=1,visibility=1)
     # Create_Legs_Twisters()
-    Create_Legs_Roler()
-    Create_Ribbon_Bendy_for_limb(ribbon_name='L_Leg',direction='nz',devision=10,lenght=10,is_horizontal=True,jnt_f='X',jnt_up='Y',ctl_mode=0,ctl_radius=1,
+    list_of_rolers_legs=Create_Legs_Roler()
+    L_folicol_jnt=Create_Ribbon_Bendy_for_limb(ribbon_name='L_Leg',direction='nz',devision=10,lenght=10,is_horizontal=True,jnt_f='X',jnt_up='Y',ctl_mode=0,ctl_radius=1,
                                  target_name='L_Ribbon_Leg',cubic_parenting=False,chain_together=False,scaling=True,
                                  in_between_ctls_stay_between_parents=True,main_jnts=['L_Leg_Jnt','L_Tigh_Jnt','L_Foot_Jnt'])
     
-    Create_Ribbon_Bendy_for_limb(ribbon_name='R_Leg',direction='z',devision=10,lenght=10,is_horizontal=True,jnt_f='nX',jnt_up='Y',ctl_mode=0,ctl_radius=1,
+    R_folicol_jnt=Create_Ribbon_Bendy_for_limb(ribbon_name='R_Leg',direction='z',devision=10,lenght=10,is_horizontal=True,jnt_f='nX',jnt_up='Y',ctl_mode=0,ctl_radius=1,
                                  target_name='R_Ribbon_Leg',cubic_parenting=False,chain_together=False,scaling=True,
                                  in_between_ctls_stay_between_parents=True,main_jnts=['R_Leg_Jnt','R_Tigh_Jnt','R_Foot_Jnt'])
+
+    L_folicol_names_jnt=['Org_Tigh','Org_Tigh_Role1','Org_Tigh_Role2','Org_Tigh_Role3','Org_Knee','Org_Ankel_Role1','Org_Ankel_Role2','Org_Ankel_Role3','Org_Foot']
+    R_folicol_names_jnt=['Org_Tigh','Org_Tigh_Role1','Org_Tigh_Role2','Org_Tigh_Role3','Org_Knee','Org_Ankel_Role1','Org_Ankel_Role2','Org_Ankel_Role3','Org_Foot']
+    
+    L_Org_Jnts=Create_Joints(Locators_List=L_folicol_jnt,Name_List=L_folicol_names_jnt,prefix='L_',suffix='_Jnt')
+    
+    R_Org_Jnts=Create_Joints(Locators_List=R_folicol_jnt,Name_List=R_folicol_names_jnt,prefix='R_',suffix='_Jnt')
+    
+    Controle_Orginal_Join_Chain_Based_On_Other_Transform_Chain(Orginal_chain=L_Org_Jnts,transform_chain1=L_folicol_jnt,at_t_chain1=True,at_s_chain1=True,transform_chain2=list_of_rolers_legs[0],at_r_chain2=True)
+
+    Controle_Orginal_Join_Chain_Based_On_Other_Transform_Chain(Orginal_chain=R_Org_Jnts,transform_chain1=R_folicol_jnt,at_t_chain1=True,at_s_chain1=True,transform_chain2=list_of_rolers_legs[1],at_r_chain2=True)
+    ##############manual twiking for better rotation in elbow
+    L_knee_correction_rotation=cmd.orientConstraint('L_Ankel_Role_Start','L_Leg_Role_End','L_Org_Knee_Jnt',mo=0)[0]
+    R_knee_correction_rotation=cmd.orientConstraint('R_Ankel_Role_Start','R_Leg_Role_End','R_Org_Knee_Jnt',mo=0)[0]
+    cmd.setAttr('%s.L_Ankel_Role_StartW0'%(L_knee_correction_rotation),4)
+    cmd.setAttr('%s.R_Ankel_Role_StartW0'%(R_knee_correction_rotation),4)
+    Hide_Joints(L_folicol_jnt)
+    Hide_Joints(R_folicol_jnt)
 
 def Full_Hands():
     selection=cmd.ls(sl=1)
@@ -1734,13 +1756,12 @@ def Full_Hands():
                                  target_name='R_Ribbon_Arm',cubic_parenting=False,chain_together=False,scaling=True,
                                  in_between_ctls_stay_between_parents=True,main_jnts=['R_Shoulder_Jnt','R_Elbow_Jnt','R_Wrist_Jnt'])
     
-    L_Org_Jnts=Create_Joints(Locators_List=L_folicol_jnt,Name_List=['Org_Shoulder_Jnt','Org_Shoulder_Role1_Jnt','Org_Shoulder_Role2_Jnt','Org_Shoulder_Role3_Jnt',
-                                                                    'Org_Elbow_Jnt',
-                                                                    'Org_Wrist_Role1_Jnt','Org_Wrist_Role2_Jnt','Org_Wrist_Role3_Jnt','Org_Wrist_Jnt'],prefix='L_',suffix='')
+    L_folicol_names_jnt=['Org_Shoulder','Org_Shoulder_Role1','Org_Shoulder_Role2','Org_Shoulder_Role3','Org_Elbow','Org_Wrist_Role1','Org_Wrist_Role2','Org_Wrist_Role3','Org_Wrist']
+    R_folicol_names_jnt=['Org_Shoulder','Org_Shoulder_Role1','Org_Shoulder_Role2','Org_Shoulder_Role3','Org_Elbow','Org_Wrist_Role1','Org_Wrist_Role2','Org_Wrist_Role3','Org_Wrist']
+
+    L_Org_Jnts=Create_Joints(Locators_List=L_folicol_jnt,Name_List=L_folicol_names_jnt,prefix='L_',suffix='_Jnt')
     
-    R_Org_Jnts=Create_Joints(Locators_List=R_folicol_jnt,Name_List=['Org_Shoulder_Jnt','Org_Shoulder_Role1_Jnt','Org_Shoulder_Role2_Jnt','Org_Shoulder_Role3_Jnt',
-                                                                    'Org_Elbow_Jnt',
-                                                                    'Org_Wrist_Role1_Jnt','Org_Wrist_Role2_Jnt','Org_Wrist_Role3_Jnt','Org_Wrist_Jnt'],prefix='R_',suffix='')
+    R_Org_Jnts=Create_Joints(Locators_List=R_folicol_jnt,Name_List=R_folicol_names_jnt,prefix='R_',suffix='_Jnt')
     
     Controle_Orginal_Join_Chain_Based_On_Other_Transform_Chain(Orginal_chain=L_Org_Jnts,transform_chain1=L_folicol_jnt,at_t_chain1=True,at_s_chain1=True,transform_chain2=list_of_rolers_arms[0],at_r_chain2=True)
 
