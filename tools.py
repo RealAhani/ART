@@ -271,11 +271,10 @@ def Fk_Setup(fk_jnts=[],ctl='',scale=0,target='',chain_together=True):
     return [master_gp,Ctl_Gp]
 
 
-def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl='',is_advance=False):
+def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl=''):
     Array_check1D(ik_jnts,"Create_PoleVector")
     pv_ctl=cmd.rename(pv_ctl,ik_jnts[1]+'_PV_Ctl')
     pv_gp=cmd.group(pv_ctl,n=ik_jnts[1]+'_Pv_Gp',a=1,w=1)
-    ### if is_advance==0:
     p1=cmd.xform( ik_jnts[0], q=1, t=1,ws=1)
     p2=cmd.xform( ik_jnts[1], q=1, t=1,ws=1)
     p3=cmd.xform( ik_jnts[2], q=1, t=1,ws=1)
@@ -286,6 +285,16 @@ def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl='',is_advance=False
     cmd.move(x,y,z,'%s.scalePivot'%(poly[0]),'%s.rotatePivot'%(poly[0]),rpr=1)
     cmd.scale(7,7,7,poly,r=1)
     point2=cmd.pointPosition(poly[0]+'.vtx[1]',w=1)
+    print('=====================  %s  [ Error prone ik middle jnt location ]=========================='%(point2)
+    if point2[2]<1 and point2[2]>=0:
+        if 'Leg' in master_ctl:
+            point2[2]+=5
+            for jnt in ik_jnts:
+                cmd.setAttr('%s.preferredAngleY'%(jnt),90)
+        else:
+            point2[2]-=-5
+            for jnt in ik_jnts:
+                cmd.setAttr('%s.preferredAngleY'%(jnt),-90)
     cmd.move(point2[0],point2[1],point2[2],pv_gp,a=1)
     cmd.delete(poly)
     cmd.poleVectorConstraint(pv_ctl,ikh)
@@ -299,14 +308,7 @@ def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl='',is_advance=False
     Lock_Hide(pv_ctl,scale=1,visibility=1,rotate=1)
     if master_ctl!='':
         cmd.parent(pv_gp,master_ctl)
-    #### else :
-    ####     Move_obj(pv_gp,ik_jnts[1])
-    ####     cmd.poleVectorConstraint(pv_ctl,ikh)
-    ####     Lock_Hide(pv_ctl,scale=1,visibility=1,rotate=1)
-    ####     if master_ctl!='':
-    ####         cmd.parent(pv_gp,master_ctl)
     cmd.setAttr('%s.rotateOrder'%(pv_ctl),cmd.getAttr('%s.rotateOrder'%(ik_jnts[1])))
-
     loc=Create_Locator_At_Location([pv_ctl])
     return loc
 
@@ -332,7 +334,7 @@ def Create_IKH(ik_jnts=[],ctl=[],ik_type='ikRPS',start_ik=0,end_ik=-1,master_ctl
         ### just turn on axis dispaly on L and RR jnts to see the bug
         cmd.orientConstraint(ikh_ctl,ik_jnts[2],mo=1)
         cmd.setAttr('%s.visibility'%ikhandle,0)
-        dummy_loc=Create_PoleVector(ik_jnts,ikpv_ctl,ikhandle,master_ctl,is_advance)
+        dummy_loc=Create_PoleVector(ik_jnts,ikpv_ctl,ikhandle,master_ctl)
     elif ik_type=='ikSCS':
         first=ik_jnts[start_ik]
         last=ik_jnts[end_ik]
@@ -1692,11 +1694,11 @@ def Full_Legs():
     Lock_Hide(r_loc_ctl,scale=1,visibility=1)
     # Create_Legs_Twisters()
     list_of_rolers_legs=Create_Legs_Roler()
-    L_folicol_jnt=Create_Ribbon_Bendy_for_limb(ribbon_name='L_Leg',direction='nz',devision=10,lenght=10,is_horizontal=True,jnt_f='X',jnt_up='Y',ctl_mode=0,ctl_radius=1,
+    L_folicol_jnt=Create_Ribbon_Bendy_for_limb(ribbon_name='L_Leg',direction='z',devision=10,lenght=10,is_horizontal=True,jnt_f='X',jnt_up='Y',ctl_mode=0,ctl_radius=1,
                                  target_name='L_Ribbon_Leg',cubic_parenting=False,chain_together=False,scaling=True,
                                  in_between_ctls_stay_between_parents=True,main_jnts=['L_Leg_Jnt','L_Tigh_Jnt','L_Foot_Jnt'])
     
-    R_folicol_jnt=Create_Ribbon_Bendy_for_limb(ribbon_name='R_Leg',direction='z',devision=10,lenght=10,is_horizontal=True,jnt_f='nX',jnt_up='Y',ctl_mode=0,ctl_radius=1,
+    R_folicol_jnt=Create_Ribbon_Bendy_for_limb(ribbon_name='R_Leg',direction='nz',devision=10,lenght=10,is_horizontal=True,jnt_f='nX',jnt_up='Y',ctl_mode=0,ctl_radius=1,
                                  target_name='R_Ribbon_Leg',cubic_parenting=False,chain_together=False,scaling=True,
                                  in_between_ctls_stay_between_parents=True,main_jnts=['R_Leg_Jnt','R_Tigh_Jnt','R_Foot_Jnt'])
 
@@ -2325,15 +2327,15 @@ def Controle_Orginal_Join_Chain_Based_On_Other_Transform_Chain(Orginal_chain=[],
 #                   target_name='Ribbon_Arm',main_ctl_count=3,cubic_parenting=True,closed_loop=False,chain_together=True)
 
 ####USAGE Number 2 +++++++(Curve for limbs )###########
+# Write_FootRole_Loc_File()
 
 # selection=cmd.ls(sl=1)
 # Write_Leg_Loc_File()
 # Write_Hand_Loc_File()
 # Write_finger_Loc_File() 
-# Write_FootRole_Loc_File()
 # Write_FootRoleV2_Loc_File()
 # Write_Clavical_Loc_File()
 
-Full_Hands()
-# Full_Legs()
+# Full_Hands()
+Full_Legs()
 # Init_All_Locs()
