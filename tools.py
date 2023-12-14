@@ -295,6 +295,7 @@ def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl=''):
             point2[2]-=-5
             for jnt in ik_jnts:
                 cmd.setAttr('%s.preferredAngleY'%(jnt),-90)
+    
     cmd.move(point2[0],point2[1],point2[2],pv_gp,a=1)
     cmd.delete(poly)
     cmd.poleVectorConstraint(pv_ctl,ikh)
