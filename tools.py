@@ -1,4 +1,5 @@
 import os
+import sys
 import maya.cmds as cmd
 import pymel.core as pm
 
@@ -68,6 +69,23 @@ def Set_Naming_Convention(temp_name_array=['Shoulder', 'Elbow', 'Wrist'],prefix=
         for index in range(joint_count):
             temp_name.append(prefix + temp_name_array[0]+ '_%s'%(index+1) + suffix)
         return temp_name
+
+
+def Create_Locator_At_Location(obj_list=[]):
+    if len(obj_list)!=0:
+        spec_loc_arr=[]
+        if len(obj_list)==1:
+            sp_loc=cmd.spaceLocator()[0]
+            spec_loc_arr.append(sp_loc)
+            Move_obj(sp_loc,obj_list[0])
+        else:    
+            for s in obj_list:
+                sp_loc=cmd.spaceLocator()[0]
+                spec_loc_arr.append(sp_loc)
+                Move_obj(sp_loc,s)
+        
+        return spec_loc_arr
+        
 
 #lock and hide the attro=ibute
 def Lock_Hide(ctlname='',translate=0,rotate=0,scale=0,visibility=0):
@@ -289,6 +307,9 @@ def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl='',is_advance=False
     ####         cmd.parent(pv_gp,master_ctl)
     cmd.setAttr('%s.rotateOrder'%(pv_ctl),cmd.getAttr('%s.rotateOrder'%(ik_jnts[1])))
 
+    loc=Create_Locator_At_Location([pv_ctl])
+    return loc
+
 #ik handle 
 #ik_type are these
 # ikRPS
@@ -297,6 +318,7 @@ def Create_IKH(ik_jnts=[],ctl=[],ik_type='ikRPS',start_ik=0,end_ik=-1,master_ctl
     Array_check2D(ik_jnts,ctl,'Create_IKH')
     cmd.select(cl=1)
     ikh_ctl=ctl[0]
+    dummy_loc=''
     if ik_type=='ikRPS':
         ikpv_ctl=ctl[1]
         first=ik_jnts[start_ik]
@@ -310,7 +332,7 @@ def Create_IKH(ik_jnts=[],ctl=[],ik_type='ikRPS',start_ik=0,end_ik=-1,master_ctl
         ### just turn on axis dispaly on L and RR jnts to see the bug
         cmd.orientConstraint(ikh_ctl,ik_jnts[2],mo=1)
         cmd.setAttr('%s.visibility'%ikhandle,0)
-        Create_PoleVector(ik_jnts,ikpv_ctl,ikhandle,master_ctl,is_advance)
+        dummy_loc=Create_PoleVector(ik_jnts,ikpv_ctl,ikhandle,master_ctl,is_advance)
     elif ik_type=='ikSCS':
         first=ik_jnts[start_ik]
         last=ik_jnts[end_ik]
@@ -320,6 +342,7 @@ def Create_IKH(ik_jnts=[],ctl=[],ik_type='ikRPS',start_ik=0,end_ik=-1,master_ctl
         cmd.setAttr('%s.visibility'%ikhandle,0)
     cmd.setAttr('%s.rotateOrder'%(ikh_ctl),cmd.getAttr('%s.rotateOrder'%(ik_jnts[-1])))
     Lock_Hide(ikh_ctl,scale=1,visibility=1)
+    return dummy_loc
 
 def Create_Extra_Transform(ik_jnts=[],prefix_name='',master_gp='',target=''):
     transform_gp=target+'Transform_Gp'
@@ -455,6 +478,7 @@ def Create_Slide_PV(ctl='',transform=[],transform_distination=[],target=''):
 def Ik_Setup(ik_jnts=[],ctl=[],ik_type='ikRPS',target='default',start_ik=0,end_ik=-1,
              is_advance_ik=False):
     Array_check2D(ik_jnts,ctl,'Ik_Setup')
+    dummy_loc=''
     #naming ctl and position that
     gp_suffix= "_Ik_Ctl_Gp"
     ctl_suffix="_IK_Ctl"
@@ -468,7 +492,7 @@ def Ik_Setup(ik_jnts=[],ctl=[],ik_type='ikRPS',target='default',start_ik=0,end_i
     Move_obj(ikh_gp,ik_jnts[-1])
     pv_ctl=ik_jnts[1]+'_PV_Ctl'
     cmd.parent(ikh_gp,master_ctl)
-    Create_IKH(ik_jnts=ik_jnts,ctl=ctl,ik_type=ik_type,start_ik=start_ik,end_ik=end_ik,master_ctl=master_ctl,is_advance=is_advance_ik)
+    dummy_loc=Create_IKH(ik_jnts=ik_jnts,ctl=ctl,ik_type=ik_type,start_ik=start_ik,end_ik=end_ik,master_ctl=master_ctl,is_advance=is_advance_ik)
     cmd.parentConstraint(master_ctl,ik_jnts[0],mo=0)
     ########### these functions order is important for create all streachy nudge pin slide nodes 
     if is_advance_ik and ik_type=='ikRPS':
@@ -493,7 +517,7 @@ def Ik_Setup(ik_jnts=[],ctl=[],ik_type='ikRPS',target='default',start_ik=0,end_i
     cmd.parent(ik_jnts[0],ik_gp)
     cmd.parent(ik_gp,master_gp)
     Lock_Hide(master_ctl,scale=1,visibility=1)
-    return master_gp
+    return [master_gp,dummy_loc]
 
 def IK2FK(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',scaling=False,blender_name=''):
     ik = ''
@@ -713,6 +737,11 @@ def Start_Rig(name_array=[],locatorlist=[],forward_axis='',up_axis='',mirror_axi
     Name=name_array
     # cmd.delete(all=1,ch=1)
     L_Jnt=Create_Joints(Locators,Name,prefix='L_',suffix='_Jnt')
+
+
+
+
+
     Joint_Orienting(forward_axis=forward_axis,world_up_axis=up_axis,jnts=L_Jnt,based_on_object=orient_obj,based_on_world=orient_world)
     L_ik_jnt=Duplicate_Joints(L_Jnt,suffix="_ik_Jnt")
     if just_ik==0:
@@ -732,9 +761,9 @@ def Start_Rig(name_array=[],locatorlist=[],forward_axis='',up_axis='',mirror_axi
         # cmd.delete(all=1,ch=1)
         Fk_Setup(fk_jnts=R_fk_jnt,ctl=fk_ctl2,target=r_target)
         # cmd.delete(all=1,ch=1)
-    Ik_Setup(ik_jnts=L_ik_jnt,ctl=ctls_ik1,ik_type=ik_type,target=l_target,start_ik=0,end_ik=-1,is_advance_ik=is_Advance)
+    L_dummy_loc_pv=Ik_Setup(ik_jnts=L_ik_jnt,ctl=ctls_ik1,ik_type=ik_type,target=l_target,start_ik=0,end_ik=-1,is_advance_ik=is_Advance)[1]
     # cmd.delete(all=1,ch=1)
-    Ik_Setup(ik_jnts=R_ik_jnt,ctl=ctls_ik2,ik_type=ik_type,target=r_target,start_ik=0,end_ik=-1,is_advance_ik=is_Advance)
+    R_dummy_loc_pv=Ik_Setup(ik_jnts=R_ik_jnt,ctl=ctls_ik2,ik_type=ik_type,target=r_target,start_ik=0,end_ik=-1,is_advance_ik=is_Advance)[1]
     # cmd.delete(all=1,ch=1)
     if just_ik==0:
         IK2FK(jnts=L_Jnt,fk_jnt=L_fk_jnt,ik_jnt=L_ik_jnt,blend_ctl=blend_ctl1,blender_name=blender_name)
@@ -752,6 +781,19 @@ def Start_Rig(name_array=[],locatorlist=[],forward_axis='',up_axis='',mirror_axi
         if just_ik==0:
             cmd.setAttr("%s.drawStyle"%(L_fk_jnt[i]),2)
             cmd.setAttr("%s.drawStyle"%(R_fk_jnt[i]),2)
+
+    #####Create Dummy locator for each org joint  and parent them to each joint for ik2fk converotr
+    L_dummy_locator=Create_Locator_At_Location(L_Jnt)
+    for i in range(len(L_Jnt)):
+        cmd.parent(L_dummy_locator[i],L_Jnt[i])
+
+    R_dummy_locator=Create_Locator_At_Location(R_Jnt)
+    for i in range(len(R_Jnt)):
+        cmd.parent(R_dummy_locator[i],R_Jnt[i])
+
+    #####Create Dummy locator for pv ctl  and parent it to mid fk joint joint for ik2fk converotr
+    cmd.parent(L_dummy_loc_pv,L_fk_jnt[1])
+    cmd.parent(R_dummy_loc_pv,R_fk_jnt[1])
 
 def Create_loc(loc_poses=[],name=''):
         loc_gp=cmd.group(a=1,n=name,em=1,w=1)
@@ -929,9 +971,9 @@ def Finger_Rig(name_array=[],forward_axis='',up_axis='',mirror_axis=''
     # cmd.delete(all=1,ch=1)
     cmd.parent(Fk_Setup(R_fk_jnt,fk_ctl2,1)[0],R_fk_gp)
     # cmd.delete(all=1,ch=1)
-    cmd.parent(Ik_Setup(ik_jnts=L_ik_jnt,ctl=ctls_ik1,ik_type=ik_type,target=blender_name,start_ik=start_ik,end_ik=end_ik,is_advance_ik=False),L_ik_gp)
+    cmd.parent(Ik_Setup(ik_jnts=L_ik_jnt,ctl=ctls_ik1,ik_type=ik_type,target=blender_name,start_ik=start_ik,end_ik=end_ik,is_advance_ik=False)[0],L_ik_gp)
     # cmd.delete(all=1,ch=1)
-    cmd.parent(Ik_Setup(ik_jnts=R_ik_jnt,ctl=ctls_ik2,ik_type=ik_type,target=blender_name,start_ik=start_ik,end_ik=end_ik,is_advance_ik=False),R_ik_gp)
+    cmd.parent(Ik_Setup(ik_jnts=R_ik_jnt,ctl=ctls_ik2,ik_type=ik_type,target=blender_name,start_ik=start_ik,end_ik=end_ik,is_advance_ik=False)[0],R_ik_gp)
     # cmd.delete(all=1,ch=1)
     IK2FK(jnts=L_Jnt,fk_jnt=L_fk_jnt,ik_jnt=L_ik_jnt,blend_ctl=blend_ctl1,scaling=True,blender_name=blender_name)
     # cmd.delete(all=1,ch=1)
