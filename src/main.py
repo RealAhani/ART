@@ -680,6 +680,10 @@ def Write_Clavical_Loc_File():
     folder_path=Path_Setup()
     save_loc_pos_to_file(m_Clavical_Locator_pos,folder_path)
 
+def Write_Corrective_Loc_File():
+    m_Corrective_Locator_pos='Correctives.txt'
+    folder_path=Path_Setup()
+    save_loc_pos_to_file(m_Corrective_Locator_pos,folder_path)
 
 #Use this func freely
 def Create_init_Locs(Body_part=1):
@@ -706,6 +710,10 @@ def Create_init_Locs(Body_part=1):
         m_Clavical_Locator_pos='Clavical.txt'
         m_path=os.path.join(os.path.expanduser('~'),'maya','scripts','A_R_T','loc_cordinate',m_Clavical_Locator_pos)
         ReadFile(m_path,'Clavical_loc_gp')
+    elif Body_part==6:
+        m_Clavical_Locator_pos='Correctives.txt'
+        m_path=os.path.join(os.path.expanduser('~'),'maya','scripts','A_R_T','loc_cordinate',m_Clavical_Locator_pos)
+        ReadFile(m_path,'Correctives_loc_gp')
 
 def Init_All_Locs():
     Create_init_Locs(1)
@@ -713,6 +721,7 @@ def Init_All_Locs():
     Create_init_Locs(3)
     Create_init_Locs(4)
     Create_init_Locs(5)
+    Create_init_Locs(6)
 
 def Hand_Rig():
     Hand_Locators=cmd.listRelatives('Hand_loc_gp',c=1)
@@ -2017,6 +2026,7 @@ def Create_Ribbon_Bendy_for_limb(ribbon_name='',scaling=False,direction='nz',dev
 # Write_finger_Loc_File() 
 # Write_FootRoleV2_Loc_File()
 # Write_Clavical_Loc_File()
+# Write_Corrective_Loc_File()
 
 # Full_Hands()
 # Full_Legs()

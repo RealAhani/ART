@@ -122,6 +122,7 @@ def Make_Attribute(ctl='',at_type="double",Attr_name='',min=0,max=1,def_vall=0,e
     else:
         cmd.addAttr(ctl, ln=Attr_name, at = at_type,
                  dv=def_vall, keyable = True ,hxv=1,hnv=1,min=min,max=max)
+    return Attr_name
 
 #give an array of locator and create jnt based on locator position
 #out ---> array of jnts
