@@ -9,7 +9,8 @@ importMayaScript()
 import Utility as ut
 reload(ut)
 
-def Create_Corrective(main_jnts=[],Corrective_names=[],corrective_locators=[],jnt_forward_axis='x',jnt_up_axis='y',x_multi=0.0,z_multi=0.0,x_vec=0.0,z_vec=0.0,ctl='',Full_Control=False,target=''):
+######if the full control is true you should give ctl in second turn from last run and skip axis gimbal lock in lower case e.g x y z and this is for not popping the rotation
+def Create_Corrective(main_jnts=[],Corrective_names=[],corrective_locators=[],jnt_forward_axis='x',jnt_up_axis='y',x_multi=0.0,z_multi=0.0,x_vec=0.0,z_vec=0.0,ctl='',Full_Control=False,target='',skip_axis_gimbal_lock=['']):
     master_gp=cmd.group(n=target+'_Corrective_Gp',w=1,em=1)
     jnts= ut.Create_Joints(Locators_List=corrective_locators,Name_List=Corrective_names,prefix=target+'_',suffix='_Corrective_Jnt')
     ut.Joint_Orienting(forward_axis=jnt_forward_axis,world_up_axis=jnt_up_axis,jnts=jnts,based_on_object=1,parenting=True)
@@ -79,7 +80,7 @@ def Create_Corrective(main_jnts=[],Corrective_names=[],corrective_locators=[],jn
             cmd.setAttr('%s.ty'%jnt,0)
             cmd.setAttr('%s.tz'%jnt,0)
             cmd.pointConstraint(jnts[i],t_gp,mo=0)
-            cmd.aimConstraint(main_jnts[1],r_gp,mo=0,aim=ut.Letter_To_Axis(ut.Negate_Axis(jnt_forward_axis)),u=ut.Letter_To_Axis(jnt_up_axis), wut='objectrotation',wuo=main_jnts[1])
+            cmd.aimConstraint(main_jnts[1],r_gp,mo=0,aim=ut.Letter_To_Axis(ut.Negate_Axis(jnt_forward_axis)),u=ut.Letter_To_Axis(jnt_up_axis), wut='objectrotation',wuo=main_jnts[1],sk=skip_axis_gimbal_lock)
             attr_name=ut.Make_Attribute(ctl=ctl,Attr_name=Corrective_names[i],min=-900,max=900,def_vall=0)
             cmd.connectAttr('%s.%s'%(ctl,attr_name),'%s.tx'%(jnt))
     else:
@@ -96,7 +97,13 @@ select=cmd.ls(sl=1)
 Create_Corrective(main_jnts=['L_Shoulder_Jnt','L_Elbow_Jnt'],Corrective_names=['upper_elbow','mid_elbow','lower_elbow'],corrective_locators=[select[0],select[1],select[2]],
                   jnt_forward_axis='X',jnt_up_axis='Z',x_multi=1.5,z_multi=0.5,x_vec=2.0,z_vec=0.5,ctl='',Full_Control=True,target='L_Arm_back')
 
+Create_Corrective(main_jnts=['L_Shoulder_Jnt','L_Elbow_Jnt'],Corrective_names=['upper_elbow','mid_elbow','lower_elbow'],corrective_locators=[select[3],select[4],select[5]],
+                  jnt_forward_axis='X',jnt_up_axis='Z',x_multi=1.5,z_multi=0.5,x_vec=2.0,z_vec=0.5,ctl='L_Elbow_Jnt_Corrective_Ctl',Full_Control=True,target='L_Arm_front')
+
 
 select=cmd.ls(sl=1)
-Create_Corrective(main_jnts=['L_Shoulder_Jnt','L_Elbow_Jnt'],Corrective_names=['upper_elbow','mid_elbow','lower_elbow'],corrective_locators=[select[0],select[1],select[2]],
-                  jnt_forward_axis='X',jnt_up_axis='Z',x_multi=1.5,z_multi=0.5,x_vec=2.0,z_vec=0.5,ctl='L_Elbow_Jnt_Corrective_Ctl',Full_Control=True,target='L_Arm_front')
+Create_Corrective(main_jnts=['L_Elbow_Jnt','L_Hand_Jnt'],Corrective_names=['upper_wrist','mid_wrist','lower_wrist'],corrective_locators=[select[0],select[1],select[2]],
+                  jnt_forward_axis='X',jnt_up_axis='Z',x_multi=1.5,z_multi=0.5,x_vec=2.0,z_vec=0.5,ctl='',Full_Control=True,target='L_wrist_front',skip_axis_gimbal_lock=['x','y'])
+select=cmd.ls(sl=1)
+Create_Corrective(main_jnts=['L_Elbow_Jnt','L_Hand_Jnt'],Corrective_names=['upper_wrist','mid_wrist','lower_wrist'],corrective_locators=[select[0],select[1],select[2]],
+                  jnt_forward_axis='X',jnt_up_axis='Z',x_multi=1.5,z_multi=0.5,x_vec=2.0,z_vec=0.5,ctl='L_Hand_Jnt_Corrective_Ctl',Full_Control=True,target='L_wrist_back',skip_axis_gimbal_lock=['x','y'])
