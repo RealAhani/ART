@@ -9,9 +9,9 @@ def importMayaScript():
 
 importMayaScript()
 
-import Utility as ut
+import Locator as ltc1
 
-reload(ut)
+reload(ltc1)
 
 
 #Dont use this func
@@ -25,7 +25,7 @@ def ReadFile(file_path='',name=''):
         l=l.replace('[','')
         l=l.replace(']','')
         locs.append(l.split(','))
-    ut.Create_Locator_From_Cordinate(loc_poses=locs,name=name)
+    ltc1.Create_Locator_From_Cordinate(loc_poses=locs,name=name)
 
 #Dont use this func unlless you know what you are doing
 def Path_Setup():

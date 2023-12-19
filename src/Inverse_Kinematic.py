@@ -6,10 +6,14 @@ def importMayaScript():
     path=os.path.join(os.path.expanduser('~'),'maya','scripts','A_R_T','src')
     print(path)
     sys.path.append(path)
-importMayaScript()
-import Utility as ut
-reload(ut)
 
+importMayaScript()
+
+import Utility as ut
+import Locator as ltc1
+
+reload(ut)
+reload(ltc1)
 
 def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl=''):
     ut.Array_check1D(ik_jnts,"Create_PoleVector")
@@ -78,7 +82,7 @@ def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl=''):
     if master_ctl!='':
         cmd.parent(pv_gp,master_ctl)
     cmd.setAttr('%s.rotateOrder'%(pv_ctl),cmd.getAttr('%s.rotateOrder'%(ik_jnts[1])))
-    loc=ut.Create_Locator_From_Selected_Object([pv_ctl])
+    loc=ltc1.Create_Locator_From_Selected_Object([pv_ctl])
     return loc
 
 #ik handle 

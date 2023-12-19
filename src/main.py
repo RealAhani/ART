@@ -16,6 +16,7 @@ import Ribbon as rb
 import File_Manager as fm
 import Curve as cv
 import Joint as jc1
+import Locator as ltc1
 
 reload(ut)
 reload(fk)
@@ -101,14 +102,14 @@ def Start_Rig(name_array=[],locatorlist=[],forward_axis='',up_axis='',mirror_axi
     L_Jnt=jc1.Create_Joints(Locators,Name,prefix='L_',suffix='_Jnt')
 
     jc1.Joint_Orienting(forward_axis=forward_axis,world_up_axis=up_axis,jnts=L_Jnt,based_on_object=orient_obj,based_on_world=orient_world)
-    L_ik_jnt=ut.Duplicate_Joints(L_Jnt,suffix="_ik_Jnt")
+    L_ik_jnt=jc1.Duplicate_Joints(L_Jnt,suffix="_ik_Jnt")
     if just_ik==0:
-        L_fk_jnt=ut.Duplicate_Joints(L_Jnt,suffix="_fk_Jnt")
+        L_fk_jnt=jc1.Duplicate_Joints(L_Jnt,suffix="_fk_Jnt")
     # cmd.delete(all=1,ch=1)
-    R_Jnt=ut.Miror_Joints(jnt=L_Jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis=mirror_axis)
-    R_ik_jnt=ut.Miror_Joints(jnt=L_ik_jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis=mirror_axis)
+    R_Jnt=jc1.Miror_Joints(jnt=L_Jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis=mirror_axis)
+    R_ik_jnt=jc1.Miror_Joints(jnt=L_ik_jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis=mirror_axis)
     if just_ik==0:
-        R_fk_jnt=ut.Miror_Joints(jnt=L_fk_jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis=mirror_axis)
+        R_fk_jnt=jc1.Miror_Joints(jnt=L_fk_jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis=mirror_axis)
     # cmd.delete(all=1,ch=1)
     ################################################################
     l_target=L_Jnt[0][0]+'_'+blender_name
@@ -141,11 +142,11 @@ def Start_Rig(name_array=[],locatorlist=[],forward_axis='',up_axis='',mirror_axi
             cmd.setAttr("%s.drawStyle"%(R_fk_jnt[i]),2)
 
     #####Create Dummy locator for each org joint  and parent them to each joint for ik2fk converotr
-    L_dummy_locator=ut.Create_Locator_From_Selected_Object(L_Jnt)
+    L_dummy_locator=ltc1.Create_Locator_From_Selected_Object(L_Jnt)
     for i in range(len(L_Jnt)):
         cmd.parent(L_dummy_locator[i],L_Jnt[i])
 
-    R_dummy_locator=ut.Create_Locator_From_Selected_Object(R_Jnt)
+    R_dummy_locator=ltc1.Create_Locator_From_Selected_Object(R_Jnt)
     for i in range(len(R_Jnt)):
         cmd.parent(R_dummy_locator[i],R_Jnt[i])
 
@@ -204,21 +205,21 @@ def Finger_Rig(name_array=[],forward_axis='',up_axis='',mirror_axis=''
                     world_up_axis=up_axis,jnts=L_Jnt,
                     based_on_object=orient_obj,
                     based_on_world=orient_world)
-    L_ik_jnt=ut.Duplicate_Joints(L_Jnt,suffix="_ik_Jnt")
-    L_fk_jnt=ut.Duplicate_Joints(L_Jnt,suffix="_fk_Jnt")
-    R_jnt=ut.Miror_Joints(jnt=L_Jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis=mirror_axis)
-    R_ik_jnt=ut.Miror_Joints(jnt=L_ik_jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis=mirror_axis)
-    R_fk_jnt=ut.Miror_Joints(jnt=L_fk_jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis=mirror_axis)
+    L_ik_jnt=jc1.Duplicate_Joints(L_Jnt,suffix="_ik_Jnt")
+    L_fk_jnt=jc1.Duplicate_Joints(L_Jnt,suffix="_fk_Jnt")
+    R_jnt=jc1.Miror_Joints(jnt=L_Jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis=mirror_axis)
+    R_ik_jnt=jc1.Miror_Joints(jnt=L_ik_jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis=mirror_axis)
+    R_fk_jnt=jc1.Miror_Joints(jnt=L_fk_jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis=mirror_axis)
     cmd.parent(fk.Fk_Setup(L_fk_jnt,fk_ctl1,1)[0],L_fk_gp)
     cmd.parent(fk.Fk_Setup(R_fk_jnt,fk_ctl2,1)[0],R_fk_gp)
     cmd.parent(ik.Ik_Setup(ik_jnts=L_ik_jnt,ctl=ctls_ik1,ik_type=ik_type,target=blender_name,start_ik=start_ik,end_ik=end_ik,is_advance_ik=False)[0],L_ik_gp)
     cmd.parent(ik.Ik_Setup(ik_jnts=R_ik_jnt,ctl=ctls_ik2,ik_type=ik_type,target=blender_name,start_ik=start_ik,end_ik=end_ik,is_advance_ik=False)[0],R_ik_gp)
     ik.IK2FK(jnts=L_Jnt,fk_jnt=L_fk_jnt,ik_jnt=L_ik_jnt,blend_ctl=blend_ctl1,scaling=True,blender_name=blender_name)
     ik.IK2FK(jnts=R_jnt,fk_jnt=R_fk_jnt,ik_jnt=R_ik_jnt,blend_ctl=blend_ctl2,scaling=True,blender_name=blender_name)
-    ut.Hide_Joints(L_fk_jnt)
-    ut.Hide_Joints(L_ik_jnt)
-    ut.Hide_Joints(R_fk_jnt)
-    ut.Hide_Joints(R_ik_jnt)
+    jc1.Hide_Joints(L_fk_jnt)
+    jc1.Hide_Joints(L_ik_jnt)
+    jc1.Hide_Joints(R_fk_jnt)
+    jc1.Hide_Joints(R_ik_jnt)
     cmd.parent(L_Jnt[0],L_jnt_gp)
     cmd.parent(R_jnt[0],R_jnt_gp)
 
@@ -233,13 +234,13 @@ def All_Fingers_Rig(blend_ctl='',fk_ctl='',ik_ctl=''):
     l_wrist_ctl = cmd.rename(l_wrist_ctl,'L_Wrist_Role')
     r_wrist_ctl = cmd.rename(r_wrist_ctl,'R_Wrist_Role')
     
-    l_hand_loc=ut.Create_Locator_From_Selected_Object(obj_list=[l_wrist_ctl])
+    l_hand_loc=ltc1.Create_Locator_From_Selected_Object(obj_list=[l_wrist_ctl])
     l_hand_jnt=jc1.Create_Joints(Locators_List=l_hand_loc,Name_List=['Hand'],prefix='L_',suffix='_Jnt')[0]
     cmd.delete(l_hand_loc)
     cmd.setAttr('%s.radius'%l_hand_jnt,2)
     cmd.parent(l_hand_jnt,l_wrist_ctl)
 
-    r_hand_loc=ut.Create_Locator_From_Selected_Object(obj_list=[r_wrist_ctl])
+    r_hand_loc=ltc1.Create_Locator_From_Selected_Object(obj_list=[r_wrist_ctl])
     r_hand_jnt=jc1.Create_Joints(Locators_List=r_hand_loc,Name_List=['Hand'],prefix='R_',suffix='_Jnt')[0]
     cmd.delete(r_hand_loc)
     cmd.setAttr('%s.radius'%r_hand_jnt,2)
@@ -441,7 +442,7 @@ def Foot_RigV2(name_array=[],mirror_axis='',locators=[],role_ctl='',fk_ctl='',fo
     cmd.parent(L_Jnt[4],L_Jnt[3])
     cmd.parent(L_Jnt[5],L_Jnt[4])
     cmd.parent(L_Jnt[6],L_Jnt[5])
-    ut.Miror_Joints(jnt=L_Jnt[0],Behavoir=1,
+    jc1.Miror_Joints(jnt=L_Jnt[0],Behavoir=1,
                        last_prefix='L_',new_prefix='R_',
                        Axis=mirror_axis)
     R_Jnt=[]
@@ -458,8 +459,8 @@ def Foot_RigV2(name_array=[],mirror_axis='',locators=[],role_ctl='',fk_ctl='',fo
     cmd.parent('%s_FK_Ctl_Gp'%(R_Jnt[6]),R_Jnt[5])
     cmd.orientConstraint(R_Jnt[3],'%s_FK_Ctl_Gp'%(R_Jnt[6]),mo=1)
     cmd.select(cl=1)
-    ut.Hide_Joints(jnts=L_Jnt)
-    ut.Hide_Joints(jnts=R_Jnt)
+    jc1.Hide_Joints(jnts=L_Jnt)
+    jc1.Hide_Joints(jnts=R_Jnt)
 
 def Feets_V2(role_ctl='',fk_ctl=''):
     names=['Left','Right','Heel','Toe','Middle','Ankel','Finger','Finger_End']
@@ -510,8 +511,8 @@ def Feets_V2(role_ctl='',fk_ctl=''):
     L_Jnt.append(cmd.rename(tmp_ljnt[1],str(tmp_ljnt[1]).replace('_P1_Jnt1','_Jnt')))
     R_Jnt.append(cmd.rename(tmp_rjnt[0],str(tmp_rjnt[0]).replace('_P1_Jnt1','_Jnt')))
     R_Jnt.append(cmd.rename(tmp_rjnt[1],str(tmp_rjnt[1]).replace('_P1_Jnt1','_Jnt')))
-    ut.Show_Joints(L_Jnt)
-    ut.Show_Joints(R_Jnt)
+    jc1.Show_Joints(L_Jnt)
+    jc1.Show_Joints(R_Jnt)
     L_P2_Jnt=[str(j).replace('_Jnt','_P1_Jnt') for j in L_Jnt]
     R_P2_Jnt=[str(j).replace('_Jnt','_P1_Jnt') for j in R_Jnt]
     L_P1_Jnt=[str(j).replace('_Jnt','_P2_Jnt') for j in L_Jnt]
@@ -541,7 +542,7 @@ def Clavical_Rig(ctl=''):
     fk_clav_ctl1 = cmd.rename(fk_clav_ctl1,'L_Clavical_fk')
     fk_clav_ctl2 = cmd.rename(fk_clav_ctl2,'R_Clavical_fk')
     L_Jnt=jc1.Create_Joints(clavical_Locator,name,prefix='L_',suffix='_Jnt')
-    R_jnt=ut.Miror_Joints(jnt=L_Jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis='YZ')
+    R_jnt=jc1.Miror_Joints(jnt=L_Jnt[0],Behavoir=1,last_prefix='L_',new_prefix='R_',Axis='YZ')
     fk.Fk_Setup(L_Jnt,fk_clav_ctl1,1,target='L_Clavical')
     fk.Fk_Setup(R_jnt,fk_clav_ctl2,1,target='R_Clavical')
 
@@ -818,10 +819,10 @@ def Full_Legs():
     cmd.parent('R_foot_P2_FK_Gp','R_FootRole_P2_Gp')
     cmd.parent('L_Leg_ik2fk_Gp','L_Foot_Jnt')
     cmd.parent('R_Leg_ik2fk_Gp','R_Foot_Jnt')
-    l_loc_pel=ut.Create_Locator(name='L_Pelvise_loc',obj='L_Leg_Jnt')[0]
-    l_loc_foot=ut.Create_Locator(name='L_Foot_loc',obj='L_Foot_Jnt')[0]
-    r_loc_pel=ut.Create_Locator(name='R_Pelvise_loc',obj='R_Leg_Jnt')[0]
-    r_loc_foot=ut.Create_Locator(name='R_Foot_loc',obj='R_Foot_Jnt')[0]
+    l_loc_pel=ltc1.Create_Locator(name='L_Pelvise_loc',obj='L_Leg_Jnt')[0]
+    l_loc_foot=ltc1.Create_Locator(name='L_Foot_loc',obj='L_Foot_Jnt')[0]
+    r_loc_pel=ltc1.Create_Locator(name='R_Pelvise_loc',obj='R_Leg_Jnt')[0]
+    r_loc_foot=ltc1.Create_Locator(name='R_Foot_loc',obj='R_Foot_Jnt')[0]
     l_loc_ctl=cmd.duplicate(selection[0])[0]
     l_ctl_loc_gp=cmd.group(n='L_Loc_Ctl_Gp',w=1,em=1)
     cmd.parent(l_loc_ctl,l_ctl_loc_gp)
@@ -885,8 +886,8 @@ def Full_Legs():
     R_knee_correction_rotation=cmd.orientConstraint('R_Ankel_Role_Start','R_Leg_Role_End','R_Org_Knee_Jnt',mo=0)[0]
     cmd.setAttr('%s.L_Ankel_Role_StartW0'%(L_knee_correction_rotation),4)
     cmd.setAttr('%s.R_Ankel_Role_StartW0'%(R_knee_correction_rotation),4)
-    ut.Hide_Joints(L_folicol_jnt)
-    ut.Hide_Joints(R_folicol_jnt)
+    jc1.Hide_Joints(L_folicol_jnt)
+    jc1.Hide_Joints(R_folicol_jnt)
 
 def Full_Hands():
     selection=cmd.ls(sl=1)
@@ -909,10 +910,10 @@ def Full_Hands():
     cmd.move(L_arm_p[0],L_arm_p[1],L_arm_p[2],'L_Arm_GP.scalePivot','L_Arm_GP.rotatePivot',rpr=1)
     cmd.move(R_arm_p[0],R_arm_p[1],R_arm_p[2],'R_Arm_GP.scalePivot','R_Arm_GP.rotatePivot',rpr=1)
     All_Fingers_Rig(blend_ctl=selection[0],fk_ctl=selection[1],ik_ctl=selection[2])
-    l_loc_elbow=ut.Create_Locator(name='L_Elbow_loc',obj='L_Elbow_Jnt')[0]
-    l_loc_wrist=ut.Create_Locator(name='L_Wrist_loc',obj='L_Wrist_Jnt')[0]
-    r_loc_elbow=ut.Create_Locator(name='R_Elbow_loc',obj='R_Elbow_Jnt')[0]
-    r_loc_wrist=ut.Create_Locator(name='R_Wrist_loc',obj='R_Wrist_Jnt')[0]
+    l_loc_elbow=ltc1.Create_Locator(name='L_Elbow_loc',obj='L_Elbow_Jnt')[0]
+    l_loc_wrist=ltc1.Create_Locator(name='L_Wrist_loc',obj='L_Wrist_Jnt')[0]
+    r_loc_elbow=ltc1.Create_Locator(name='R_Elbow_loc',obj='R_Elbow_Jnt')[0]
+    r_loc_wrist=ltc1.Create_Locator(name='R_Wrist_loc',obj='R_Wrist_Jnt')[0]
     cmd.parent(l_loc_elbow,'L_Elbow_Jnt')
     cmd.parent(r_loc_elbow,'R_Elbow_Jnt')
     cmd.parent(l_loc_wrist,'L_Wrist_Jnt')
@@ -929,16 +930,16 @@ def Full_Hands():
     cmd.setAttr('%s.visibility'%(l_loc_wrist),0)
     cmd.setAttr('%s.visibility'%(r_loc_elbow),0)
     cmd.setAttr('%s.visibility'%(r_loc_wrist),0)
-    l_loc_shoulder=ut.Create_Locator(name='L_Shoulder_loc',obj='L_Shoulder_Jnt')[0]
-    l_loc_clavical=ut.Create_Locator(name='L_Clavical_loc',obj='L_Clavical_Jnt')[0]
+    l_loc_shoulder=ltc1.Create_Locator(name='L_Shoulder_loc',obj='L_Shoulder_Jnt')[0]
+    l_loc_clavical=ltc1.Create_Locator(name='L_Clavical_loc',obj='L_Clavical_Jnt')[0]
     tmp_ct=cmd.orientConstraint('L_Shoulder_loc',l_loc_clavical,mo=0)
     cmd.delete(tmp_ct)
-    l_loc_dummy=ut.Create_Locator(name='L_Dummy_loc',obj='L_Shoulder_Jnt')[0]
-    r_loc_shoulder=ut.Create_Locator(name='R_Shoulder_loc',obj='R_Shoulder_Jnt')[0]
-    r_loc_clavical=ut.Create_Locator(name='R_Clavical_loc',obj='R_Clavical_Jnt')[0]
+    l_loc_dummy=ltc1.Create_Locator(name='L_Dummy_loc',obj='L_Shoulder_Jnt')[0]
+    r_loc_shoulder=ltc1.Create_Locator(name='R_Shoulder_loc',obj='R_Shoulder_Jnt')[0]
+    r_loc_clavical=ltc1.Create_Locator(name='R_Clavical_loc',obj='R_Clavical_Jnt')[0]
     tmp_ct=cmd.orientConstraint('R_Shoulder_loc',r_loc_clavical,mo=0)
     cmd.delete(tmp_ct)
-    r_loc_dummy=ut.Create_Locator(name='R_Dummy_loc',obj='R_Shoulder_Jnt')[0]
+    r_loc_dummy=ltc1.Create_Locator(name='R_Dummy_loc',obj='R_Shoulder_Jnt')[0]
     cmd.parent(l_loc_clavical,'L_Clavical_Jnt_FK_Ctl')
     cmd.parent(l_loc_dummy,'L_Clavical_Jnt_FK_Ctl')
     cmd.parent(l_loc_shoulder,'L_Clavical_Jnt_FK_Ctl_Gp')
@@ -983,8 +984,8 @@ def Full_Hands():
     R_elobw_correction_rotation=cmd.orientConstraint('R_Wrist_Role_Start','R_Shoulder_Role_End','R_Org_Elbow_Jnt',mo=0)[0]
     cmd.setAttr('%s.L_Wrist_Role_StartW0'%(L_elobw_correction_rotation),4)
     cmd.setAttr('%s.R_Wrist_Role_StartW0'%(R_elobw_correction_rotation),4)
-    ut.Hide_Joints(L_folicol_jnt)
-    ut.Hide_Joints(R_folicol_jnt)
+    jc1.Hide_Joints(L_folicol_jnt)
+    jc1.Hide_Joints(R_folicol_jnt)
 
 
 
@@ -1002,6 +1003,6 @@ def Full_Hands():
 # fm.Write_Clavical_Loc_File()
 # fm.Write_Corrective_Loc_File()
 
-Full_Hands() 
+# Full_Hands() 
 # Full_Legs()
 # fm.Init_All_Locs()

@@ -12,10 +12,12 @@ importMayaScript()
 import Utility as ut
 import Forward_Kinematic as fk
 import Joint as jc1
+import Locator as ltc1
 
 reload(ut)
 reload(fk)
 reload(jc1)
+reload(ltc1)
 
 '''
 Author: Chris Lesage, https://rigmarolestudio.com
@@ -252,7 +254,7 @@ def Ribbon_Setup(Nurbs='',numberOfFollicles=10,forward_axis='',have_isoparm=Fals
         ####Hide ikh
         skin_cluster_name='%s_nurbe_skin'%(Nurbs)
         cmd.setAttr('%s.visibility'%lower_ikhandle,0)
-        ut.Hide_Joints(jnts=[fix_lower_first,fix_upper_first])
+        jc1.Hide_Joints(jnts=[fix_lower_first,fix_upper_first])
         cmd.skinCluster(skin_cluster_name,e=1,dr=4,ps=0,ns=10,lw=1,wt=0,ai=[fix_last_second,fix_Middle_second])
         cmd.setAttr('%s.liw'%fix_Middle_second,0)
         cmd.setAttr('%s.liw'%fix_last_second,0)
@@ -268,7 +270,7 @@ def Ribbon_Setup(Nurbs='',numberOfFollicles=10,forward_axis='',have_isoparm=Fals
            cmd.skinPercent(skin_cluster_name, Nurbs + ".cv[%s][%s]"%(last_index_cv,i), transformValue=[(fix_last_second, 1.0)])
            cmd.skinPercent(skin_cluster_name, Nurbs + ".cv[%s][%s]"%((last_index_cv-1),i), transformValue=[(fix_last_second, 0.5)])
         ###hide the iksc joints
-        ut.Hide_Joints(jnts=[fix_Middle_second,fix_last_second])
+        jc1.Hide_Joints(jnts=[fix_Middle_second,fix_last_second])
     
 
     master_gp=cmd.group(n=target+'%s_Ribbon_GP'%(Nurbs),w=1,em=1)
@@ -276,8 +278,8 @@ def Ribbon_Setup(Nurbs='',numberOfFollicles=10,forward_axis='',have_isoparm=Fals
     cmd.parent(loc_gp,master_gp)
     cmd.parent(target+'_FK_Gp',master_gp)
     #hide the locs and ctl_jnts
-    ut.Hide_Locators(locators)
-    ut.Hide_Joints(ctl_jnt)
+    ltc1.Hide_Locators(locators)
+    jc1.Hide_Joints(ctl_jnt)
 
     return [fk_gp[1],[fix_Middle_second,fix_last_second],folicol_jnt]
 
@@ -469,7 +471,7 @@ def Create_Raw_Ribbon(ribbon_optional='',ribbon_name='',ribbon_direction='',devi
     #Clean up the parenting and gps
     cmd.parent(ribbon_name+'_RBN',master_gp)
     cmd.parent(loc_gp,master_gp)
-    ut.Hide_Locators(locators)
+    ltc1.Hide_Locators(locators)
     return [folicol_jnt,Nurbs]
 
 # Create_Raw_Ribbon(ribbon_name='Spine_Ribbon',ribbon_direction='z',devision=10,Length=9.0,have_isoparm=False,is_horizontal=1,forward_axis='X',world_up_axis='Z',target='Spine')

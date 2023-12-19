@@ -5,12 +5,16 @@ def importMayaScript():
     path=os.path.join(os.path.expanduser('~'),'maya','scripts','A_R_T','src')
     print(path)
     sys.path.append(path)
+
 importMayaScript()
+
 import Utility as ut
 import Joint as jc1
+import Locator as ltc1
 
 reload(ut)
 reload(jc1)
+reload(ltc1)
 
 ######if the full control is true you should give ctl in second turn from last run and skip axis gimbal lock in lower case e.g x y z and this is for not popping the rotation
 def Create_Corrective(main_jnts=[],Corrective_names=[],corrective_locators=[],jnt_forward_axis='x',jnt_up_axis='y',x_multi=0.0,z_multi=0.0,x_vec=0.0,z_vec=0.0,ctl='',Full_Control=False,target='',skip_axis_gimbal_lock=['']):
@@ -27,7 +31,7 @@ def Create_Corrective(main_jnts=[],Corrective_names=[],corrective_locators=[],jn
             ctl_gp=cmd.group(n=ctl+'_Gp')
             cmd.parent(ctl_gp,master_gp)
             ut.Move_obj(ctl_gp,jnts[1])
-    locs=ut.Create_Locator_From_Selected_Object(obj_list=[jnts[1],jnts[2]],name=target+'_Corrective_Loc')
+    locs=ltc1.Create_Locator_From_Selected_Object(obj_list=[jnts[1],jnts[2]],name=target+'_Corrective_Loc')
     cmd.parent(locs[1],locs[0])
     cmd.parent(locs[0],master_gp)
     for loc in locs:
@@ -50,7 +54,7 @@ def Create_Corrective(main_jnts=[],Corrective_names=[],corrective_locators=[],jn
     cmd.setAttr('%s.input2Z'%m_node,z_multi)
     cmd.connectAttr('%s.output'%(d_node),'%s.input1'%(m_node))
     cmd.connectAttr('%s.output'%(m_node),'%s.t'%(jnts_gp))
-    ut.Hide_Locators(locs=locs)
+    ltc1.Hide_Locators(locs=locs)
     cmd.parentConstraint(main_jnts[0],master_gp,mo=1)
     ut.Lock_Hide(ctlname=ctl,translate=1,rotate=1,scale=1,visibility=1)
     

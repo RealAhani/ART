@@ -77,7 +77,7 @@ def Set_Naming_Convention(temp_name_array=['Shoulder', 'Elbow', 'Wrist'],prefix=
             temp_name.append(prefix + temp_name_array[0]+ '_%s'%(index+1) + suffix)
         return temp_name
 
-#lock and hide the attro=ibute
+#lock and hide the attribute boolean 0=fase
 def Lock_Hide(ctlname='',translate=0,rotate=0,scale=0,visibility=0):
     if translate:
         cmd.setAttr('%s.translateX'%(ctlname),k=0,l=1,cb=0)
@@ -94,22 +94,6 @@ def Lock_Hide(ctlname='',translate=0,rotate=0,scale=0,visibility=0):
     if visibility:
         cmd.setAttr('%s.visibility'%(ctlname),k=0,l=1,cb=0)
 
-def Hide_Joints(jnts=[]):
-    for jnt in jnts:
-        cmd.setAttr('%s.drawStyle'%(jnt),2)
-
-def Show_Joints(jnts=[]):
-    for jnt in jnts:
-        cmd.setAttr('%s.drawStyle'%(jnt),0)
-
-def Hide_Locators(locs=[]):
-    for loc in locs:
-       cmd.setAttr("%sShape.visibility"%loc,0)
-
-def Show_Locators(locs=[]):
-    for loc in locs:
-       cmd.setAttr("%sShape.visibility"%loc,1)
-
 def Move_obj(obj='',destinatin=''):
     cnt=cmd.parentConstraint(destinatin,obj,mo=0,dc=1,dr=1)
     cmd.delete(cnt)
@@ -123,61 +107,6 @@ def Make_Attribute(ctl='',at_type="double",Attr_name='',min=0,max=1,def_vall=0,e
         cmd.addAttr(ctl, ln=Attr_name, at = at_type,
                  dv=def_vall, keyable = True ,hxv=1,hnv=1,min=min,max=max)
     return Attr_name
-
-
-# duplicate the chain with correct new name
-#out ---> array of new chain with new name
-def Duplicate_Joints(jnts=[],suffix='_def'):
-    Array_check1D(jnts,func_name='Dublicate_Joints')
-    new_joints=cmd.duplicate(jnts[0], rc=1)
-    for i,jnt in enumerate(new_joints):
-        temp_name=jnt.replace('_Jnt1',suffix)
-        cmd.rename(jnt, temp_name)
-        new_joints[i] = temp_name
-    return new_joints
-
-#mirror left side to right side based on YZ cordinate
-#Axis are these 
-# 1.YZ
-# 2.XY
-# 3.XZ 
-#out ---> array of new chain with new name
-def Miror_Joints(jnt='def',Behavoir=1,last_prefix='',new_prefix='',Axis='YZ'):
-    cmd.select(cl=1)
-    cmd.select(jnt)
-    if Axis=='YZ':
-        return cmd.mirrorJoint(mb=Behavoir,myz=1,sr=['L_','R_'])
-    elif Axis=='XY':
-        return cmd.mirrorJoint(mb=Behavoir,mxy=1,sr=['L_','R_'])
-    elif Axis=='XZ':
-        return cmd.mirrorJoint(mb=Behavoir,mxz=1,sr=['L_','R_'])
-
-def Create_Locator(name='',obj=''):
-    loc=cmd.spaceLocator(n=name)
-    Move_obj(loc,obj)
-    return loc
-
-def Create_Locator_From_Cordinate(loc_poses=[],name=''):
-        loc_gp=cmd.group(a=1,n=name,em=1,w=1)
-        for i in loc_poses:
-            loc=cmd.spaceLocator()[0]
-            cmd.move(float(i[0]),float(i[1]),float(i[2]),loc,a=1)
-            cmd.scale(0.2,0.2,0.2,loc,xyz=1,)
-            cmd.parent(loc,loc_gp)
-
-def Create_Locator_From_Selected_Object(obj_list=[],name=''):
-    if len(obj_list)!=0:
-        spec_loc_arr=[]
-        if len(obj_list)==1:
-            if name=='':
-                name=str(obj_list[0]).lower()+'_loc'
-            spec_loc_arr.append(Create_Locator(name=name,obj=obj_list[0])[0])
-        else:    
-            for obj in obj_list:
-                if name=='':
-                    name=str(obj).lower()+'_loc'
-                spec_loc_arr.append(Create_Locator(name=name,obj=obj)[0])
-        return spec_loc_arr
 
 #1=ctl
 #2=w_loc

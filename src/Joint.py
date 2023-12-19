@@ -107,3 +107,39 @@ def Controle_Orginal_Join_Chain_Based_On_Other_Transform_Chains(Orginal_chain=[]
         if(at_s_chain3):
             for i,tr in enumerate(transform_chain1): 
                 cmd.scaleConstraint(tr,Orginal_chain[i],mo=0)
+
+# duplicate the chain with correct new name
+#out ---> array of new chain with new name
+def Duplicate_Joints(jnts=[],suffix='_def'):
+    ut.Array_check1D(jnts,func_name='Dublicate_Joints')
+    new_joints=cmd.duplicate(jnts[0], rc=1)
+    for i,jnt in enumerate(new_joints):
+        temp_name=jnt.replace('_Jnt1',suffix)
+        cmd.rename(jnt, temp_name)
+        new_joints[i] = temp_name
+    return new_joints
+
+#mirror left side to right side based on YZ cordinate
+#Axis are these 
+# 1.YZ
+# 2.XY
+# 3.XZ 
+#out ---> array of new chain with new name
+def Miror_Joints(jnt='def',Behavoir=1,last_prefix='',new_prefix='',Axis='YZ'):
+    cmd.select(cl=1)
+    cmd.select(jnt)
+    if Axis=='YZ':
+        return cmd.mirrorJoint(mb=Behavoir,myz=1,sr=['L_','R_'])
+    elif Axis=='XY':
+        return cmd.mirrorJoint(mb=Behavoir,mxy=1,sr=['L_','R_'])
+    elif Axis=='XZ':
+        return cmd.mirrorJoint(mb=Behavoir,mxz=1,sr=['L_','R_'])
+
+
+def Hide_Joints(jnts=[]):
+    for jnt in jnts:
+        cmd.setAttr('%s.drawStyle'%(jnt),2)
+
+def Show_Joints(jnts=[]):
+    for jnt in jnts:
+        cmd.setAttr('%s.drawStyle'%(jnt),0)
