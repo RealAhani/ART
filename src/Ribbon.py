@@ -1,23 +1,9 @@
-import os
 import maya.cmds as cmd
 import pymel.core as pm
-def importMayaScript():
-    import sys 
-    path=os.path.join(os.path.expanduser('~'),'maya','scripts','A_R_T','src')
-    print(path)
-    sys.path.append(path)
-
-importMayaScript()
-
-import Utility as ut
-import Forward_Kinematic as fk
+import Utility as ut1
+import Forward_Kinematic as fk1
 import Joint as jc1
 import Locator as ltc1
-
-reload(ut)
-reload(fk)
-reload(jc1)
-reload(ltc1)
 
 '''
 Author: Chris Lesage, https://rigmarolestudio.com
@@ -100,7 +86,9 @@ def pin_to_surface(oNurbs, sourceObj=None, uPos=0.5, vPos=0.5):
     # Compose a 4x4 matrix
     mtx = pm.createNode('fourByFourMatrix')
     outMatrix = pm.createNode('decomposeMatrix')
+    
     mtx.output.connect(outMatrix.inputMatrix)
+   
     outMatrix.outputTranslate.connect(result.getTransform().translate)
     outMatrix.outputRotate.connect(result.getTransform().rotate)
 
@@ -140,7 +128,7 @@ def pin_to_surface(oNurbs, sourceObj=None, uPos=0.5, vPos=0.5):
 def Creat_Nurbs_Plane(name='',direction='',curve_type=3,U=0,V=0,width=0.0,length=0.0,is_centimeter=True,insert_in_between_isoparm=False,Horizental=False):
     if is_centimeter:
        length = length / 10.0
-    nurb=cmd.nurbsPlane(ax=ut.Letter_To_Axis(direction),d=curve_type,lr=length,u=U,v=V,w=width,n=name)
+    nurb=cmd.nurbsPlane(ax=ut1.Letter_To_Axis(direction),d=curve_type,lr=length,u=U,v=V,w=width,n=name)
     if insert_in_between_isoparm:
         cmd.insertKnotSurface(nurb,add=1,ib=0,nk=1,ch=1,rpo=1,d=1,p=0.49)
         cmd.insertKnotSurface(nurb,add=1,ib=0,nk=1,ch=1,rpo=1,d=1,p=0.51)
@@ -174,12 +162,12 @@ def Ribbon_Setup(Nurbs='',numberOfFollicles=10,forward_axis='',have_isoparm=Fals
     for loc in locators:
         cmd.parent(loc,loc_gp)
     folicol_jnt=jc1.Create_Joints(Locators_List=locators,Name_List= 
-                              ut.Set_Naming_Convention(temp_name_array=[target+'follicole'],prefix='loc_',suffix='_Jnt',Same_Creation=True,joint_count=numberOfFollicles),prefix='',suffix='')
+                              ut1.Set_Naming_Convention(temp_name_array=[target+'follicole'],prefix='loc_',suffix='_Jnt',Same_Creation=True,joint_count=numberOfFollicles),prefix='',suffix='')
     #create joints in locator pos and parent them under loc
     #create joint for fk control
     if surface_based:
         for i,jnt in enumerate(folicol_jnt):
-            ut.Move_obj(jnt,locators[i])
+            ut1.Move_obj(jnt,locators[i])
             # tmp=cmd.parentConstraint(locators[i],jnt,mo=0)
             # cmd.delete(tmp)
     else:
@@ -209,7 +197,7 @@ def Ribbon_Setup(Nurbs='',numberOfFollicles=10,forward_axis='',have_isoparm=Fals
     #skin the fk joints to nurb plane 
     for i,jnt in enumerate(folicol_jnt):
         cmd.parent(jnt,locators[i])
-    fk_gp=fk.Fk_Setup(fk_jnts=ctl_jnt,ctl=cmd.circle(r=ctl_radius)[0],scale=scaling,target=target,chain_together=chain_together)
+    fk_gp=fk1.Fk_Setup(fk_jnts=ctl_jnt,ctl=cmd.circle(r=ctl_radius)[0],scale=scaling,target=target,chain_together=chain_together)
     cmd.skinCluster(ctl_jnt,Nurbs,tsb=1,n='%s_nurbe_skin'%(Nurbs), bm=0, sm=0, nw=1)
     for i,jnt in enumerate(ctl_jnt):
         if i==0:continue
@@ -360,8 +348,8 @@ def Cerate_Ribbon(ribbon_optional='',ribbon_name='',ribbon_direction='nZ',devisi
             index=i*(between_ctl_count+1)
             parent_ctl_list.append(cmd.listRelatives(fk_ctl_gps[index],c=1)[0])
         
-        cmd.aimConstraint(ikhandles[0],parent_ctl_list[0]+'_Gp',mo=0,aim=ut.Letter_To_Axis(jnt_forward_axis),
-                     u=ut.Letter_To_Axis(ut.Pure_Axis_Letter(ribbon_direction)),wut='objectrotation',wuo=ikhandles[0],wu=ut.Letter_To_Axis(ut.Pure_Axis_Letter(ribbon_direction)))
+        cmd.aimConstraint(ikhandles[0],parent_ctl_list[0]+'_Gp',mo=0,aim=ut1.Letter_To_Axis(jnt_forward_axis),
+                     u=ut1.Letter_To_Axis(ut1.Pure_Axis_Letter(ribbon_direction)),wut='objectrotation',wuo=ikhandles[0],wu=ut1.Letter_To_Axis(ut1.Pure_Axis_Letter(ribbon_direction)))
         for i in range(row_count+1):
             for j in range(between_ctl_count):
                 index=(j+1)+(i*(between_ctl_count+1))
@@ -370,8 +358,8 @@ def Cerate_Ribbon(ribbon_optional='',ribbon_name='',ribbon_direction='nZ',devisi
                     ikh_index=0
                     if index>(all_ctl_count/2):
                         ikh_index+=1
-                    cmd.aimConstraint(ikhandles[ikh_index],fk_ctl_gps[index],mo=0,aim=ut.Letter_To_Axis(jnt_forward_axis),
-                      u=ut.Letter_To_Axis(ut.Pure_Axis_Letter(ribbon_direction)),wut='objectrotation',wuo=ikhandles[ikh_index],wu=ut.Letter_To_Axis(ut.Pure_Axis_Letter(ribbon_direction)))
+                    cmd.aimConstraint(ikhandles[ikh_index],fk_ctl_gps[index],mo=0,aim=ut1.Letter_To_Axis(jnt_forward_axis),
+                      u=ut1.Letter_To_Axis(ut1.Pure_Axis_Letter(ribbon_direction)),wut='objectrotation',wuo=ikhandles[ikh_index],wu=ut1.Letter_To_Axis(ut1.Pure_Axis_Letter(ribbon_direction)))
                     if j==0:
                         cmd.setAttr('%s.%s'%(tmp_pc,parent_ctl_list[i]+'W0'),between_ctl_count)
                     # elif j==2:
@@ -386,8 +374,8 @@ def Cerate_Ribbon(ribbon_optional='',ribbon_name='',ribbon_direction='nZ',devisi
             cmd.parent(fk_ctl_gps[i],'%s_FK_Gp'%(target_name))
         
         
-        cmd.aimConstraint(ikhandles[1],parent_ctl_list[1]+'_Gp',mo=0,aim=ut.Letter_To_Axis(jnt_forward_axis),
-                      u=ut.Letter_To_Axis(ut.Pure_Axis_Letter(ribbon_direction)),wut='objectrotation',wuo=ikhandles[ikh_index],wu=ut.Letter_To_Axis(ut.Pure_Axis_Letter(ribbon_direction)))
+        cmd.aimConstraint(ikhandles[1],parent_ctl_list[1]+'_Gp',mo=0,aim=ut1.Letter_To_Axis(jnt_forward_axis),
+                      u=ut1.Letter_To_Axis(ut1.Pure_Axis_Letter(ribbon_direction)),wut='objectrotation',wuo=ikhandles[ikh_index],wu=ut1.Letter_To_Axis(ut1.Pure_Axis_Letter(ribbon_direction)))
         cmd.orientConstraint(main_jnts[-1],parent_ctl_list[-1]+'_Gp',mo=0)
        
         
@@ -398,6 +386,39 @@ def Create_Ribbon_From_Curve(curve1='',curve2='',ribbon_name='ribbon',ctl_count_
     Cerate_Ribbon(ribbon_optional=nurbe,ribbon_name=ribbon_name,devision=edge_count+1,Length=10,scaling=scaling,
                   is_horizontal=False,ctl_count_mode=ctl_count_mode,ctl_radius=0.5,
                   target_name='Rifbbon2',cubic_parenting=0,closed_loop=closed_loop,chain_together=chain_together)
+
+###Create a Ribbon from one cv with specific direction
+def Create_Ribbon_From_Curve(curve='',ribbon_name='',ribbon_direction=''):
+    cv_direction='x'
+    b_strait=True
+    if str(ribbon_direction).lower()=='x':
+        cv_direction='z'
+    elif  str(ribbon_direction).lower()=='y' or str(ribbon_direction).lower()=='ny':
+        print('the y axis is not supported')
+        return
+    elif str(ribbon_direction).lower()=='z':
+        cv_direction='x'
+    elif str(ribbon_direction).lower()=='nx':
+        cv_direction='z'
+        b_strait=False  
+    elif str(ribbon_direction).lower()=='nz':
+        cv_direction='x'
+        b_strait=False
+    cv1=cmd.duplicate(curve,n='L_Spine_cv')[0]
+    l_pos=ut1.Letter_To_Axis(cv_direction)
+    cmd.move(l_pos[0],l_pos[1],l_pos[2],cv1)
+    cv2=cmd.duplicate(curve,n='R_Spine_cv')[0]
+    r_pos=ut1.Letter_To_Axis(ut1.Negate_Axis(cv_direction))
+    cmd.move(r_pos[0],r_pos[1],r_pos[2],cv2)
+    if b_strait:
+        nurbe=cmd.loft(cv2,cv1,ch=1,u=1,c=0,ar=1,d=3,ss=1,rn=0,po=0,rsn=1)[0]
+    else:
+        nurbe=cmd.loft(cv1,cv2,ch=1,u=1,c=0,ar=1,d=3,ss=1,rn=0,po=0,rsn=1)[0]
+    nurbe=cmd.rename(nurbe,ribbon_name)
+    cmd.delete(nurbe,ch=1)
+    cmd.delete(cv1)
+    cmd.delete(cv2)
+    return nurbe
 
 #########cubic parenting just work with 10 divesion and 3 or 4 main_ctl_count or it work with 2 or 3 in btw ctl between the relative main ctl(between_ctl_count=(devision/main_ctl_count))
 # arm lengh e.g = 10 
@@ -414,7 +435,7 @@ def Create_Ribbon_Bendy_for_limb(ribbon_name='',scaling=False,direction='nz',dev
                         in_between_ctls_stay_between_parents=in_between_ctls_stay_between_parents,main_jnts=main_jnts)
     all_ribbon_ctl_gps=temp[0]
     folicol_jnt=temp[1]
-    ut.Move_obj(all_ribbon_ctl_gps[0],main_jnts[0])
+    ut1.Move_obj(all_ribbon_ctl_gps[0],main_jnts[0])
     cmd.pointConstraint(main_jnts[0],all_ribbon_ctl_gps[0],mo=0)
 
     midle_index=len(all_ribbon_ctl_gps)/2
@@ -422,11 +443,11 @@ def Create_Ribbon_Bendy_for_limb(ribbon_name='',scaling=False,direction='nz',dev
         midle_index+=1
     print(midle_index)
 
-    ut.Move_obj(all_ribbon_ctl_gps[midle_index],main_jnts[1])
+    ut1.Move_obj(all_ribbon_ctl_gps[midle_index],main_jnts[1])
     cmd.pointConstraint(main_jnts[1],all_ribbon_ctl_gps[midle_index],mo=0)
 
 
-    ut.Move_obj(all_ribbon_ctl_gps[-1],main_jnts[-1])
+    ut1.Move_obj(all_ribbon_ctl_gps[-1],main_jnts[-1])
     cmd.pointConstraint(main_jnts[-1],all_ribbon_ctl_gps[-1],mo=0)
 
     cmd.orientConstraint(main_jnts[0],target_name+'Fix_up_SCS_IKH',mo=0)
@@ -437,31 +458,26 @@ def Create_Ribbon_Bendy_for_limb(ribbon_name='',scaling=False,direction='nz',dev
 
 
 
-###raw ribbon does not have fk or any ctl just ribbon and folicols
+###raw ribbon does not have fk or any ctl just ribbon and folicols and jnts
 ###return first folicol jnts and last nurb ribbonn
-def Create_Raw_Ribbon(ribbon_optional='',ribbon_name='',ribbon_direction='',devision=0,Length=0.0,have_isoparm=False,is_horizontal=False,forward_axis='',world_up_axis='',target=''):
+def Create_Raw_Ribbon(ribbon_name='',ribbon_direction='',devision=0,Length=0.0,have_isoparm=False,is_horizontal=False,forward_axis='',world_up_axis='',target=''):
     master_gp=cmd.group(n=target+'_Master_Ribbon_Gp',w=1,em=1)
     numberOfFollicles=devision-1
-    if ribbon_direction =='':
-        Nurbs=Creat_Nurbs_Plane(name=ribbon_name,direction=ribbon_direction,U=devision,
+    Nurbs=Creat_Nurbs_Plane(name=ribbon_name,direction=ribbon_direction,U=devision,
                                 V=1,width=Length,length=1,insert_in_between_isoparm=have_isoparm,Horizental=is_horizontal)[0]
-    else:
-        Nurbs=ribbon_optional
     paramLengthU = pm.PyNode(Nurbs).getShape().minMaxRangeU.get()
     locators=[]
     for i in range(numberOfFollicles):
         uPos = (i/float(numberOfFollicles-1)) * paramLengthU[1]
         pin_to_surface(pm.PyNode(Nurbs), uPos=uPos, vPos=0.5)
         locators.append('%s_foll%s'%(Nurbs,i+1))
-
-    print(locators)
     numberOfFollicles=len(locators)
     #Grouping locs and ribbon
     loc_gp=cmd.group(n='Folicol_Gp',w=1,em=1)
     for loc in locators:
         cmd.parent(loc,loc_gp)
     folicol_jnt=jc1.Create_Joints(Locators_List=locators,Name_List= 
-                              ut.Set_Naming_Convention(temp_name_array=[target+'follicole'],prefix='loc_',suffix='_Jnt',Same_Creation=True,joint_count=numberOfFollicles),prefix='',suffix='')
+                              ut1.Set_Naming_Convention(temp_name_array=[target+'follicole'],prefix='loc_',suffix='_Jnt',Same_Creation=True,joint_count=numberOfFollicles),prefix='',suffix='')
     #create joints in locator pos and parent them under loc
     jc1.Joint_Orienting(forward_axis=forward_axis,world_up_axis=world_up_axis,
                     jnts=folicol_jnt,based_on_object=1,parenting= 0)
@@ -474,4 +490,34 @@ def Create_Raw_Ribbon(ribbon_optional='',ribbon_name='',ribbon_direction='',devi
     ltc1.Hide_Locators(locators)
     return [folicol_jnt,Nurbs]
 
-# Create_Raw_Ribbon(ribbon_name='Spine_Ribbon',ribbon_direction='z',devision=10,Length=9.0,have_isoparm=False,is_horizontal=1,forward_axis='X',world_up_axis='Z',target='Spine')
+###raw ribbon does not have fk or any ctl just ribbon and folicols and jnts
+###return folicol jnts 
+def Create_Raw_Ribbon(ribbon_optional='',forward_axis='',world_up_axis='',target=''):
+    master_gp=cmd.group(n=target+'_Master_Ribbon_Gp',w=1,em=1)
+    devision=cmd.getAttr('%s.spansU'%(ut1.Get_Shape_Node_Of_Object(ribbon_optional)[0]))+3
+    numberOfFollicles=devision-1
+    Nurbs=ribbon_optional
+    paramLengthU = pm.PyNode(Nurbs).getShape().minMaxRangeU.get()
+    locators=[]
+    for i in range(numberOfFollicles):
+        uPos = (i/float(numberOfFollicles-1)) * paramLengthU[1]
+        pin_to_surface(pm.PyNode(Nurbs), uPos=uPos, vPos=0.5)
+        locators.append('%s_foll%s'%(Nurbs,i+1))
+    numberOfFollicles=len(locators)
+    #Grouping locs and ribbon
+    loc_gp=cmd.group(n='Folicol_Gp',w=1,em=1)
+    for loc in locators:
+        cmd.parent(loc,loc_gp)
+    folicol_jnt=jc1.Create_Joints(Locators_List=locators,Name_List= 
+                              ut1.Set_Naming_Convention(temp_name_array=[target+'follicole'],prefix='loc_',suffix='_Jnt',Same_Creation=True,joint_count=numberOfFollicles),prefix='',suffix='')
+    #create joints in locator pos and parent them under loc
+    jc1.Joint_Orienting(forward_axis=forward_axis,world_up_axis=world_up_axis,
+                    jnts=folicol_jnt,based_on_object=1,parenting= 0)
+    #parent folicol locs to folicol jnts
+    for i , jnt in enumerate(folicol_jnt):
+        cmd.parent(jnt,locators[i])
+    #Clean up the parenting and gps
+    cmd.parent(Nurbs,master_gp)
+    cmd.parent(loc_gp,master_gp)
+    ltc1.Hide_Locators(locators)
+    return folicol_jnt

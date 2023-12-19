@@ -146,3 +146,18 @@ def Switch_Space(ctl='',world_sl='',local_sl='',attr_name='Space',enums=['World'
                              '%s.%sW0'%(pc,world_sl),f=1)
         cmd.connectAttr ("%s.outColorG"%(cond_node),
                               '%s.%sW1'%(pc,local_sl),f=1)    
+
+
+def Get_Shape_Node_Of_Object(selected_object=''):
+    # Get the selected object(s)
+    if not selected_object:
+        print("Please select an object.")
+        return
+    # Use listRelatives with the shapes flag to get the shape node(s)
+    shape_nodes = cmd.listRelatives(selected_object, shapes=True)
+    if shape_nodes:
+        print("The shape node(s) of the selected object (%s): %s" %(selected_object,shape_nodes))
+    else:
+        print("The selected object (%s) has no shape node."%(selected_object))
+        return 
+    return shape_nodes

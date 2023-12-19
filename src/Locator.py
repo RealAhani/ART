@@ -1,19 +1,9 @@
-import os
 import maya.cmds as cmd
-
-def importMayaScript():
-    import sys 
-    path=os.path.join(os.path.expanduser('~'),'maya','scripts','A_R_T','src')
-    print(path)
-    sys.path.append(path)
-
-importMayaScript()
-
-import Utility as ut
+import Utility as ut1
 
 def Create_Locator(name='',obj=''):
     loc=cmd.spaceLocator(n=name)
-    ut.Move_obj(loc,obj)
+    ut1.Move_obj(loc,obj)
     return loc
 
 def Create_Locator_From_Cordinate(loc_poses=[],name=''):
@@ -37,7 +27,6 @@ def Create_Locator_From_Selected_Object(obj_list=[],name=''):
                     name=str(obj).lower()+'_loc'
                 spec_loc_arr.append(Create_Locator(name=name,obj=obj)[0])
         return spec_loc_arr
-
 
 def Hide_Locators(locs=[]):
     for loc in locs:

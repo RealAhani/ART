@@ -1,35 +1,26 @@
-import os
 import maya.cmds as cmd
 import pymel.core as pm
-def importMayaScript():
-    import sys 
-    path=os.path.join(os.path.expanduser('~'),'maya','scripts','A_R_T','src')
-    print(path)
-    sys.path.append(path)
-
-importMayaScript()
-
-import Utility as ut
+import Utility as ut1
 
 #give an array of locator and create jnt based on locator position
 #out ---> array of jnts
 def Create_Joints(Locators_List=[],Name_List=[],prefix='default',suffix='_Jnt'):
-    ut.Array_check2D(Locators_List,Name_List,func_name="Create_Joints")
+    ut1.Array_check2D(Locators_List,Name_List,func_name="Create_Joints")
     jnts=[]
     if len(Locators_List)==len(Name_List):
-        jnt_names=ut.Set_Naming_Convention(temp_name_array=Name_List,prefix=prefix,suffix=suffix)
+        jnt_names=ut1.Set_Naming_Convention(temp_name_array=Name_List,prefix=prefix,suffix=suffix)
         cmd.select(cl=1)
         for index,loc in enumerate(Locators_List):
             cmd.select(cl=1)
             jnt_pos = cmd.getAttr('%s.t' % (loc))[0]
             jnts.append(cmd.joint(n=Name_List[index], p=[jnt_pos[0], jnt_pos[1], jnt_pos[2]]))
     else:
-        ut.Print_error("Create_Joints","Locator_List and Name_Lists lenght should be equal to each other")
+        ut1.Print_error("Create_Joints","Locator_List and Name_Lists lenght should be equal to each other")
     return jnts
 
 # orient the joints
 def Joint_Orienting(forward_axis='X',world_up_axis='Y',jnts=[],based_on_object=1,based_on_world=0,parenting=True):
-    ut.Array_check1D(jnts,"Joint_Orienting")
+    ut1.Array_check1D(jnts,"Joint_Orienting")
     axis_matrix={'X':[1,0,0],
                  'Y':[0,1,0],
                  'Z':[0,0,1],
@@ -111,7 +102,7 @@ def Controle_Orginal_Join_Chain_Based_On_Other_Transform_Chains(Orginal_chain=[]
 # duplicate the chain with correct new name
 #out ---> array of new chain with new name
 def Duplicate_Joints(jnts=[],suffix='_def'):
-    ut.Array_check1D(jnts,func_name='Dublicate_Joints')
+    ut1.Array_check1D(jnts,func_name='Dublicate_Joints')
     new_joints=cmd.duplicate(jnts[0], rc=1)
     for i,jnt in enumerate(new_joints):
         temp_name=jnt.replace('_Jnt1',suffix)
@@ -134,7 +125,6 @@ def Miror_Joints(jnt='def',Behavoir=1,last_prefix='',new_prefix='',Axis='YZ'):
         return cmd.mirrorJoint(mb=Behavoir,mxy=1,sr=['L_','R_'])
     elif Axis=='XZ':
         return cmd.mirrorJoint(mb=Behavoir,mxz=1,sr=['L_','R_'])
-
 
 def Hide_Joints(jnts=[]):
     for jnt in jnts:

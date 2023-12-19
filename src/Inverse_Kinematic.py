@@ -1,22 +1,9 @@
-import os
 import maya.cmds as cmd
-
-def importMayaScript():
-    import sys 
-    path=os.path.join(os.path.expanduser('~'),'maya','scripts','A_R_T','src')
-    print(path)
-    sys.path.append(path)
-
-importMayaScript()
-
-import Utility as ut
+import Utility as ut1
 import Locator as ltc1
 
-reload(ut)
-reload(ltc1)
-
 def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl=''):
-    ut.Array_check1D(ik_jnts,"Create_PoleVector")
+    ut1.Array_check1D(ik_jnts,"Create_PoleVector")
     print('=====================[BEST IK PV POS FOR LOCATORS OF  LEGS IS  0.1<OR BEYOND 0.51 AND FOR ARMS IS -0.51<OR GRATER ]==========================')
     pv_ctl=cmd.rename(pv_ctl,ik_jnts[1]+'_PV_Ctl')
     pv_gp=cmd.group(pv_ctl,n=ik_jnts[1]+'_Pv_Gp',a=1,w=1)
@@ -74,11 +61,11 @@ def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl=''):
     annotate=cmd.annotate(pv_ctl,tx=ik_jnts[0][0]+'_PV',p=point2)
     cmd.setAttr('%s.template'%(annotate),1)
     annotation_name=str(annotate).replace('Shape','')
-    ut.Move_obj(annotation_name,ik_jnts[1])
+    ut1.Move_obj(annotation_name,ik_jnts[1])
     jntorg=str(ik_jnts[1]).replace('_ik','')
     cmd.parent(annotation_name,jntorg)
     cmd.select(cl=1)
-    ut.Lock_Hide(pv_ctl,scale=1,visibility=1,rotate=1)
+    ut1.Lock_Hide(pv_ctl,scale=1,visibility=1,rotate=1)
     if master_ctl!='':
         cmd.parent(pv_gp,master_ctl)
     cmd.setAttr('%s.rotateOrder'%(pv_ctl),cmd.getAttr('%s.rotateOrder'%(ik_jnts[1])))
@@ -89,11 +76,13 @@ def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl=''):
 #ik_type are these
 # ikRPS
 # ikSCS
-def Create_IKH(ik_jnts=[],ctl=[],ik_type='ikRPS',start_ik=0,end_ik=-1,master_ctl='',is_advance=False):
-    ut.Array_check2D(ik_jnts,ctl,'Create_IKH')
+# IkSP
+def Create_IKH(ik_jnts=[],ctl=[],ik_type='ikRPS',start_ik=0,end_ik=-1,master_ctl='',curve=''):
+    ut1.Array_check2D(ik_jnts,ctl,'Create_IKH')
     cmd.select(cl=1)
-    ikh_ctl=ctl[0]
-    dummy_loc=''
+    if ik_type!='IkSP':
+        ikh_ctl=ctl[0]
+        dummy_loc=''
     if ik_type=='ikRPS':
         ikpv_ctl=ctl[1]
         first=ik_jnts[start_ik]
@@ -115,9 +104,14 @@ def Create_IKH(ik_jnts=[],ctl=[],ik_type='ikRPS',start_ik=0,end_ik=-1,master_ctl
         cmd.parent(ikhandle,ikh_ctl)
         cmd.orientConstraint(ikh_ctl,ikhandle,mo=1)
         cmd.setAttr('%s.visibility'%ikhandle,0)
-    cmd.setAttr('%s.rotateOrder'%(ikh_ctl),cmd.getAttr('%s.rotateOrder'%(ik_jnts[-1])))
-    ut.Lock_Hide(ikh_ctl,scale=1,visibility=1)
-    return dummy_loc
+    elif ik_type=='IkSP':
+        first=ik_jnts[start_ik]
+        last=ik_jnts[end_ik]
+        ikhandle=cmd.ikHandle(sj=first,ee=last,c=curve,ccv=0,n=str(ik_jnts[2])+'_SPLINE_IKH',sol='ikSplineSolver')
+    if ik_type!='IkSP':
+        cmd.setAttr('%s.rotateOrder'%(ikh_ctl),cmd.getAttr('%s.rotateOrder'%(ik_jnts[-1])))
+        ut1.Lock_Hide(ikh_ctl,scale=1,visibility=1)
+        return dummy_loc
 
 def Create_Extra_Transform(ik_jnts=[],prefix_name='',master_gp='',target=''):
     transform_gp=target+'Transform_Gp'
@@ -129,7 +123,7 @@ def Create_Extra_Transform(ik_jnts=[],prefix_name='',master_gp='',target=''):
     parent=None
     for i,jnt in enumerate(ik_jnts):
         transform=cmd.group(w=1,em=1,n=target+prefix_name+'_'+jnt)
-        ut.Move_obj(obj=transform,destinatin=jnt)
+        ut1.Move_obj(obj=transform,destinatin=jnt)
         if i==0:
             parent=transform
             cmd.parent(transform,transform_gp)
@@ -142,7 +136,7 @@ def Create_Extra_Transform(ik_jnts=[],prefix_name='',master_gp='',target=''):
 
 def Create_Strechy_Ik(ctl='',transform=[],full_dis_ctl_node='',target=''):
     Attr_name='Strech'
-    ut.Make_Attribute(ctl=ctl,at_type="long",Attr_name=Attr_name,min=0,max=1,def_vall=0)
+    ut1.Make_Attribute(ctl=ctl,at_type="long",Attr_name=Attr_name,min=0,max=1,def_vall=0)
     low_jnt_distance_node=cmd.createNode('distanceBetween',n=target+'low_jnt_DB')
     cmd.connectAttr('%s.worldMatrix[0]'%(transform[-1]),'%s.inMatrix2'%(low_jnt_distance_node), f=1)
     cmd.connectAttr('%s.worldMatrix[0]'%(transform[1]),'%s.inMatrix1'%(low_jnt_distance_node), f=1)
@@ -175,10 +169,9 @@ def Create_Strechy_Ik(ctl='',transform=[],full_dis_ctl_node='',target=''):
     cmd.connectAttr('%s.output'%(stretch_blend_Node),'%s.input2X'%(stretch_MD2_Node), f=1)
     cmd.connectAttr('%s.output'%(stretch_blend_Node),'%s.input2Y'%(stretch_MD2_Node), f=1)
 
-
 def Create_Nudge_PV(ctl='',target=''):
     Attr_name='Nudge'
-    ut.Make_Attribute(ctl=ctl,at_type="double",Attr_name=Attr_name,min=-6500,max=6500,def_vall=0)
+    ut1.Make_Attribute(ctl=ctl,at_type="double",Attr_name=Attr_name,min=-6500,max=6500,def_vall=0)
     nudge_MDL_Node=cmd.createNode('multDoubleLinear',n=target+'Nudge_MDL')
     cmd.setAttr('%s.input2'%(nudge_MDL_Node),0.001)
     cmd.connectAttr('%s.%s'%(ctl,Attr_name),'%s.input1'%(nudge_MDL_Node), f=1)
@@ -189,11 +182,10 @@ def Create_Nudge_PV(ctl='',target=''):
     cmd.connectAttr('%s.output'%(nudge_MDL_Node),'%s.input1'%(nudge_up_ADL_Node), f=1)
     cmd.connectAttr(target+'stretch_MD2.outputY','%s.input2'%(nudge_up_ADL_Node), f=1)
 
-
 def Create_Lock_PV(ctl='',low_dis_ctl_node='',up_dis_ctl_node='',master_gp_name=''
                    ,mid_jnt='',end_jnt='',target=''):
     Attr_name='Lock'
-    ut.Make_Attribute(ctl=ctl,at_type="long",Attr_name=Attr_name,min=0,max=1,def_vall=0)
+    ut1.Make_Attribute(ctl=ctl,at_type="long",Attr_name=Attr_name,min=0,max=1,def_vall=0)
     Pin_low_blend_Node=cmd.createNode('blendTwoAttr',n=target+'Pin_Low_BTA')
     cmd.connectAttr('%s.%s'%(ctl,Attr_name),'%s.attributesBlender'%(Pin_low_blend_Node), f=1)
     cmd.connectAttr(target+'Nudge_low_ADL.output','%s.input[0]'%(Pin_low_blend_Node), f=1)
@@ -221,11 +213,9 @@ def Create_Lock_PV(ctl='',low_dis_ctl_node='',up_dis_ctl_node='',master_gp_name=
         cmd.connectAttr('%s.outputX'%(Negate_R_MD_Node),'%s.translateX'%(mid_jnt), f=1)
         cmd.connectAttr('%s.outputY'%(Negate_R_MD_Node),'%s.translateX'%(end_jnt), f=1)
 
-
-
 def Create_Slide_PV(ctl='',transform=[],transform_distination=[],target=''):
     Attr_name='Slide'
-    ut.Make_Attribute(ctl=ctl,at_type="double",Attr_name=Attr_name,min=-6500,max=6500,def_vall=0)
+    ut1.Make_Attribute(ctl=ctl,at_type="double",Attr_name=Attr_name,min=-6500,max=6500,def_vall=0)
     slide_condition_Node=cmd.createNode('condition',n=target+'slide_CND')
     cmd.setAttr('%s.operation'%(slide_condition_Node),2)
     cmd.connectAttr('%s.%s'%(ctl,Attr_name),'%s.firstTerm'%(slide_condition_Node), f=1)
@@ -252,7 +242,7 @@ def Create_Slide_PV(ctl='',transform=[],transform_distination=[],target=''):
 #Ik _setup for both sides
 def Ik_Setup(ik_jnts=[],ctl=[],ik_type='ikRPS',target='default',start_ik=0,end_ik=-1,
              is_advance_ik=False):
-    ut.Array_check2D(ik_jnts,ctl,'Ik_Setup')
+    ut1.Array_check2D(ik_jnts,ctl,'Ik_Setup')
     dummy_loc=''
     #naming ctl and position that
     gp_suffix= "_Ik_Ctl_Gp"
@@ -260,14 +250,14 @@ def Ik_Setup(ik_jnts=[],ctl=[],ik_type='ikRPS',target='default',start_ik=0,end_i
     master_ctl=cmd.rename(cmd.duplicate(ctl[0]),'Master_'+ik_jnts[0]+ctl_suffix)
     master_gp_name='Master_'+ik_jnts[0]+gp_suffix
     master_gp=cmd.group(master_ctl,n=master_gp_name,a=1,w=1)
-    ut.Move_obj(master_gp,ik_jnts[0])
+    ut1.Move_obj(master_gp,ik_jnts[0])
     cmd.setAttr('%s.rotateOrder'%(master_ctl),cmd.getAttr('%s.rotateOrder'%(ik_jnts[0])))
     ikh_ctl=ctl[0]=cmd.rename(ctl[0],ik_jnts[-1]+ctl_suffix)
     ikh_gp=cmd.group(ctl[0],n=ik_jnts[-1]+gp_suffix,a=1,w=1)
-    ut.Move_obj(ikh_gp,ik_jnts[-1])
+    ut1.Move_obj(ikh_gp,ik_jnts[-1])
     pv_ctl=ik_jnts[1]+'_PV_Ctl'
     cmd.parent(ikh_gp,master_ctl)
-    dummy_loc=Create_IKH(ik_jnts=ik_jnts,ctl=ctl,ik_type=ik_type,start_ik=start_ik,end_ik=end_ik,master_ctl=master_ctl,is_advance=is_advance_ik)
+    dummy_loc=Create_IKH(ik_jnts=ik_jnts,ctl=ctl,ik_type=ik_type,start_ik=start_ik,end_ik=end_ik,master_ctl=master_ctl)
     cmd.parentConstraint(master_ctl,ik_jnts[0],mo=0)
     ########### these functions order is important for create all streachy nudge pin slide nodes 
     if is_advance_ik and ik_type=='ikRPS':
@@ -291,7 +281,7 @@ def Ik_Setup(ik_jnts=[],ctl=[],ik_type='ikRPS',target='default',start_ik=0,end_i
     ik_gp=cmd.group(w=1,em=1,n=target+'_ik_Jnt_Gp')
     cmd.parent(ik_jnts[0],ik_gp)
     cmd.parent(ik_gp,master_gp)
-    ut.Lock_Hide(master_ctl,scale=1,visibility=1)
+    ut1.Lock_Hide(master_ctl,scale=1,visibility=1)
     return [master_gp,dummy_loc]
 
 def IK2FK(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',scaling=False,blender_name=''):
@@ -394,7 +384,7 @@ def IK2FK(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',scaling=False,blender_name=''
                 negate=-1
             cmd.move(negate*13,20,0,blend_gp)
             cmd.scale(0.3,0.3,0.3,blend_gp)
-        ut.Lock_Hide(blend_ctl,scale=1,rotate=1,translate=1,visibility=1)
+        ut1.Lock_Hide(blend_ctl,scale=1,rotate=1,translate=1,visibility=1)
 
 def IK2FKFootRole(jnts=[],fk_jnt=[],ik_jnt=[],blend_ctl='',scaling=False,blender_name=''):
     ik = ''

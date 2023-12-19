@@ -18,7 +18,7 @@ def Current_state_Recognization(ctl_name='',blender_attr_name=''):
         else:
             state='Ik'
             is_ik=1
-    sys.stdout.write("this %s is in %s state"%(str(ctl_name).split('_ik2fk')[0],state))
+    sys.stdout1.write("this %s is in %s state"%(str(ctl_name).split('_ik2fk')[0],state))
     return is_ik
 
 def Match_Transfomr(object='',destinatin=''):

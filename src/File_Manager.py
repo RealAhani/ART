@@ -1,17 +1,6 @@
 import os
 import maya.cmds as cmd
-
-def importMayaScript():
-    import sys 
-    path=os.path.join(os.path.expanduser('~'),'maya','scripts','A_R_T','src')
-    print(path)
-    sys.path.append(path)
-
-importMayaScript()
-
 import Locator as ltc1
-
-reload(ltc1)
 
 
 #Dont use this func
@@ -86,6 +75,11 @@ def Write_Corrective_Loc_File():
     folder_path=Path_Setup()
     save_loc_pos_to_file(m_Corrective_Locator_pos,folder_path)
 
+def Write_Spine_Loc_File():
+    m_Spine_Locator_pos='Spine.txt'
+    folder_path=Path_Setup()
+    save_loc_pos_to_file(m_Spine_Locator_pos,folder_path)
+
 #Use this func freely
 def Create_init_Locs(Body_part=1):
     if Body_part==1:
@@ -115,6 +109,10 @@ def Create_init_Locs(Body_part=1):
         m_Clavical_Locator_pos='Correctives.txt'
         m_path=os.path.join(os.path.expanduser('~'),'maya','scripts','A_R_T','loc_cordinate',m_Clavical_Locator_pos)
         ReadFile(m_path,'Correctives_loc_gp')
+    elif Body_part==7:
+        m_Spine_Locator_pos='Spine.txt'
+        m_path=os.path.join(os.path.expanduser('~'),'maya','scripts','A_R_T','loc_cordinate',m_Spine_Locator_pos)
+        ReadFile(m_path,'Spine_loc_gp')
 
 def Init_All_Locs():
     Create_init_Locs(1)
@@ -123,3 +121,4 @@ def Init_All_Locs():
     Create_init_Locs(4)
     Create_init_Locs(5)
     Create_init_Locs(6)
+    Create_init_Locs(7)

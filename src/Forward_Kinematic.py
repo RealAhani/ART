@@ -1,17 +1,9 @@
-import os
 import maya.cmds as cmd
+import Utility as ut1
 
-def importMayaScript():
-    import sys 
-    path=os.path.join(os.path.expanduser('~'),'maya','scripts','A_R_T','src')
-    print(path)
-    sys.path.append(path)
-importMayaScript()
-import Utility as ut
-reload(ut)
 
 def Fk_Setup(fk_jnts=[],ctl='',scale=0,target='',chain_together=True):
-    ut.Array_check1D(fk_jnts,func_name='Fk_Setup')
+    ut1.Array_check1D(fk_jnts,func_name='Fk_Setup')
     Ctl_Gp=[]
     Ctls=[]
     # cmd.delete(all=1,ch=1)
@@ -27,7 +19,7 @@ def Fk_Setup(fk_jnts=[],ctl='',scale=0,target='',chain_together=True):
         newchain=cmd.duplicate(Ctl_Gp[0],rc=1,n=Ctl_Gp[i+1])
         cmd.rename(newchain[1],Ctls[i+1])
     for index,gp in enumerate(Ctl_Gp):
-        ut.Move_obj(gp,fk_jnts[index])
+        ut1.Move_obj(gp,fk_jnts[index])
 #parenting the ctls together
     if chain_together:
         child =None
@@ -44,9 +36,9 @@ def Fk_Setup(fk_jnts=[],ctl='',scale=0,target='',chain_together=True):
         cmd.setAttr('%s.rotateOrder'%(Ctls[i]),cmd.getAttr('%s.rotateOrder'%(jnt)))
         if scale:
             cmd.scaleConstraint(Ctls[i],jnt,mo=1)
-            ut.Lock_Hide(Ctls[i],visibility=1)
+            ut1.Lock_Hide(Ctls[i],visibility=1)
         else:
-            ut.Lock_Hide(Ctls[i],scale=1,visibility=1)
+            ut1.Lock_Hide(Ctls[i],scale=1,visibility=1)
 #clean up hirarcht
     master_gp=cmd.group(w=1,em=1,n=target+'_FK_Gp')
     cmd.parent(Ctl_Gp[0],master_gp)

@@ -51,7 +51,7 @@ def Calcualate_Knot_List(length,degree):
             k_list.append(k_num)
     return k_list
 
-def Create_Curve_From_Locators(locator_list=[],degree=3):
+def Create_Curve_From_Locators(locator_list=[],name='',degree=3):
     # Check if there are at least two locators in the list
     if len(locator_list) < 2:
         print("At least two locators are required to create a curve.")
@@ -60,5 +60,5 @@ def Create_Curve_From_Locators(locator_list=[],degree=3):
     positions = [cmd.xform(locator, q=True, translation=True, worldSpace=True) for locator in locator_list]
     # Create a smooth cubic curve using the positions
 
-    curve = cmd.curve(d=degree,p=positions,k=Calcualate_Knot_List(length=(len(positions)),degree=degree))
+    curve = cmd.curve(n=name,d=degree,p=positions,k=Calcualate_Knot_List(length=(len(positions)),degree=degree))
     return curve
