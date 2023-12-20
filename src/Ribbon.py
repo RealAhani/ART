@@ -411,9 +411,9 @@ def Create_Ribbon_From_Curve(curve='',ribbon_name='',ribbon_direction=''):
     r_pos=ut1.Letter_To_Axis(ut1.Negate_Axis(cv_direction))
     cmd.move(r_pos[0],r_pos[1],r_pos[2],cv2)
     if b_strait:
-        nurbe=cmd.loft(cv2,cv1,ch=1,u=1,c=0,ar=1,d=3,ss=1,rn=0,po=0,rsn=1)[0]
-    else:
         nurbe=cmd.loft(cv1,cv2,ch=1,u=1,c=0,ar=1,d=3,ss=1,rn=0,po=0,rsn=1)[0]
+    else:
+        nurbe=cmd.loft(cv2,cv1,ch=1,u=1,c=0,ar=1,d=3,ss=1,rn=0,po=0,rsn=1)[0]
     nurbe=cmd.rename(nurbe,ribbon_name)
     cmd.delete(nurbe,ch=1)
     cmd.delete(cv1)
@@ -492,9 +492,10 @@ def Create_Raw_Ribbon(ribbon_name='',ribbon_direction='',devision=0,Length=0.0,h
 
 ###raw ribbon does not have fk or any ctl just ribbon and folicols and jnts
 ###return folicol jnts 
-def Create_Raw_Ribbon(ribbon_optional='',forward_axis='',world_up_axis='',target=''):
+def Create_Raw_Ribbon(ribbon_optional='',devision=0,forward_axis='',world_up_axis='',target=''):
     master_gp=cmd.group(n=target+'_Master_Ribbon_Gp',w=1,em=1)
-    devision=cmd.getAttr('%s.spansU'%(ut1.Get_Shape_Node_Of_Object(ribbon_optional)[0]))+3
+    if devision==0:
+        devision=cmd.getAttr('%s.spansU'%(ut1.Get_Shape_Node_Of_Object(ribbon_optional)[0]))+3
     numberOfFollicles=devision-1
     Nurbs=ribbon_optional
     paramLengthU = pm.PyNode(Nurbs).getShape().minMaxRangeU.get()

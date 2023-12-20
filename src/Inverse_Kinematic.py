@@ -1,7 +1,7 @@
 import maya.cmds as cmd
 import Utility as ut1
 import Locator as ltc1
-
+import Joint as jc1
 def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl=''):
     ut1.Array_check1D(ik_jnts,"Create_PoleVector")
     print('=====================[BEST IK PV POS FOR LOCATORS OF  LEGS IS  0.1<OR BEYOND 0.51 AND FOR ARMS IS -0.51<OR GRATER ]==========================')
@@ -76,13 +76,11 @@ def Create_PoleVector(ik_jnts=[],pv_ctl='',ikh='',master_ctl=''):
 #ik_type are these
 # ikRPS
 # ikSCS
-# IkSP
-def Create_IKH(ik_jnts=[],ctl=[],ik_type='ikRPS',start_ik=0,end_ik=-1,master_ctl='',curve=''):
+def Create_IKH(ik_jnts=[],ctl=[],ik_type='ikRPS',start_ik=0,end_ik=-1,master_ctl=''):
     ut1.Array_check2D(ik_jnts,ctl,'Create_IKH')
     cmd.select(cl=1)
-    if ik_type!='IkSP':
-        ikh_ctl=ctl[0]
-        dummy_loc=''
+    ikh_ctl=ctl[0]
+    dummy_loc=''
     if ik_type=='ikRPS':
         ikpv_ctl=ctl[1]
         first=ik_jnts[start_ik]
@@ -104,14 +102,34 @@ def Create_IKH(ik_jnts=[],ctl=[],ik_type='ikRPS',start_ik=0,end_ik=-1,master_ctl
         cmd.parent(ikhandle,ikh_ctl)
         cmd.orientConstraint(ikh_ctl,ikhandle,mo=1)
         cmd.setAttr('%s.visibility'%ikhandle,0)
-    elif ik_type=='IkSP':
-        first=ik_jnts[start_ik]
-        last=ik_jnts[end_ik]
-        ikhandle=cmd.ikHandle(sj=first,ee=last,c=curve,ccv=0,n=str(ik_jnts[2])+'_SPLINE_IKH',sol='ikSplineSolver')
-    if ik_type!='IkSP':
-        cmd.setAttr('%s.rotateOrder'%(ikh_ctl),cmd.getAttr('%s.rotateOrder'%(ik_jnts[-1])))
-        ut1.Lock_Hide(ikh_ctl,scale=1,visibility=1)
-        return dummy_loc
+    cmd.setAttr('%s.rotateOrder'%(ikh_ctl),cmd.getAttr('%s.rotateOrder'%(ik_jnts[-1])))
+    ut1.Lock_Hide(ikh_ctl,scale=1,visibility=1)
+    return dummy_loc
+
+### create ikspline with ctl in specific index that given and retutn a list
+def Create_IKSpline(ik_jnts=[],first_ik_jnt='',last_ik_jnt='',curve='',name='',ctl_indexes=[]):
+    master_ctl=cmd.group(n='Master_%s_Ikspline_Ctl_GP'%(name),w=1,em=1)
+    ctl_jnts=[]
+    ctls=[]
+    ikhandle=cmd.ikHandle(sj=first_ik_jnt,ee=last_ik_jnt,c=curve,ccv=0,n=str(name)+'_SPLINE_IKH',sol='ikSplineSolver')[0]
+    
+    for index,i in enumerate(ctl_indexes):
+        tmp_name=str(name)+'_'+str(index)
+        temp=ut1.Cerate_Circle_CTL(name=tmp_name+'_IKSP_Ctl',destinatin_obj=ik_jnts[i],radius=3)
+        gp=temp[0]
+        ctl=temp[1]
+        ctl_jnt= jc1.Create_Joints(Locators_List=[gp],Name_List=[tmp_name],prefix='IKSp_',suffix='_Jnt',radius=2)[0]
+        tempoc=cmd.orientConstraint(ik_jnts[i],ctl_jnt,mo=0)
+        cmd.delete(tempoc)
+        cmd.makeIdentity(ctl_jnt,a=1,r=1)
+        ctl_jnts.append(ctl_jnt)
+        ctls.append(ctl)
+        cmd.parent(gp,master_ctl)
+        cmd.parent(ctl_jnt,ctl)
+
+
+    return [ikhandle,ctl_jnts,ctls,master_ctl]
+
 
 def Create_Extra_Transform(ik_jnts=[],prefix_name='',master_gp='',target=''):
     transform_gp=target+'Transform_Gp'

@@ -98,6 +98,13 @@ def Move_obj(obj='',destinatin=''):
     cnt=cmd.parentConstraint(destinatin,obj,mo=0,dc=1,dr=1)
     cmd.delete(cnt)
 
+def Cerate_Circle_CTL(name='',radius=1,destinatin_obj=''):
+    ctl=cmd.circle(n=name,r=radius)[0]
+    ctl_gp=cmd.group(n=name+'_Gp',w=1,em=1)
+    cmd.parent(ctl,ctl_gp)
+    Move_obj(ctl_gp,destinatin_obj)
+    return [ctl_gp,ctl]
+
 # types long double enum bool
 def Make_Attribute(ctl='',at_type="double",Attr_name='',min=0,max=1,def_vall=0,enums=[]):
     if at_type=='enum':
@@ -161,3 +168,9 @@ def Get_Shape_Node_Of_Object(selected_object=''):
         print("The selected object (%s) has no shape node."%(selected_object))
         return 
     return shape_nodes
+
+def Center_Pivot(obj=''):
+    cmd.xform(obj,cp=1)
+
+def Create_Skin_Cluster( joints=[] , cv_or_nurbs='' , name=''):
+    cmd.skinCluster(joints,cv_or_nurbs,tsb=1,n='%s_skin'%(name), bm=0, sm=0, nw=1)

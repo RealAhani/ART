@@ -4,7 +4,7 @@ import Utility as ut1
 
 #give an array of locator and create jnt based on locator position
 #out ---> array of jnts
-def Create_Joints(Locators_List=[],Name_List=[],prefix='default',suffix='_Jnt'):
+def Create_Joints(Locators_List=[],Name_List=[],prefix='default',suffix='_Jnt',radius =1):
     ut1.Array_check2D(Locators_List,Name_List,func_name="Create_Joints")
     jnts=[]
     if len(Locators_List)==len(Name_List):
@@ -13,7 +13,7 @@ def Create_Joints(Locators_List=[],Name_List=[],prefix='default',suffix='_Jnt'):
         for index,loc in enumerate(Locators_List):
             cmd.select(cl=1)
             jnt_pos = cmd.getAttr('%s.t' % (loc))[0]
-            jnts.append(cmd.joint(n=Name_List[index], p=[jnt_pos[0], jnt_pos[1], jnt_pos[2]]))
+            jnts.append(cmd.joint(n=Name_List[index], p=[jnt_pos[0], jnt_pos[1], jnt_pos[2]],rad=radius))
     else:
         ut1.Print_error("Create_Joints","Locator_List and Name_Lists lenght should be equal to each other")
     return jnts

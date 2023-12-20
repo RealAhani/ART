@@ -56,6 +56,7 @@ def Correct_Maya_Scrript_Folder():
     print(files)
     delete_and_copy_files(address=maya_script_path,files_to_copy=files)
     importMayaScript()
+    import main as mymain
     import Utility as ut1
     import Forward_Kinematic as fk1
     import Inverse_Kinematic as ik1
@@ -76,5 +77,6 @@ def Correct_Maya_Scrript_Folder():
     reload(ltc1)
     reload(cr1)
     reload(sp1)
+    reload(mymain)
 
 Correct_Maya_Scrript_Folder()

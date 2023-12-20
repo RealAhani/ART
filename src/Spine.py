@@ -2,6 +2,8 @@ import maya.cmds as cmd
 import Ribbon as rb1
 import Curve as cv1
 import Inverse_Kinematic as ik1
+import Joint as jc1
+import Utility as ut1
 
 def Create_Ik_Spine():
     ### Create the org curve from locators
@@ -10,7 +12,7 @@ def Create_Ik_Spine():
     ### Create two curve form org cv to create the ribbon
     nurbs=rb1.Create_Ribbon_From_Curve(curve=org_cv,ribbon_name='C_Spine_RBN',ribbon_direction='z')
     ### Create the raw ribbon
-    folicol_jnts=rb1.Create_Raw_Ribbon(ribbon_optional=nurbs,forward_axis='X',world_up_axis='Z',target='Spine')
+    folicol_jnts=rb1.Create_Raw_Ribbon(ribbon_optional=nurbs,devision=11,forward_axis='X',world_up_axis='Z',target='Spine')
     ### duplicate folicol jnts to ikspline jnts
     print(folicol_jnts)
     iksp_jnts=[cmd.duplicate(jnt,n='Spine_%s_iksp_Jnt'%i)[0] for i,jnt in enumerate(folicol_jnts)]
@@ -18,7 +20,7 @@ def Create_Ik_Spine():
     print(iksp_jnts)
     for jnt in iksp_jnts:
         cmd.parent(jnt,iksp_jnt_gp)
-    ### paprent the joint together to create the chain
+    ### parent the joint together to create the chain
     i=len(iksp_jnts)-1
     for jnt in reversed(iksp_jnts):
        i-=1
@@ -26,17 +28,73 @@ def Create_Ik_Spine():
            continue
        cmd.parent(jnt,iksp_jnts[i])
     cmd.xform(org_cv, cp=True)
-    ### create the ikh spline
-    ikh=ik1.Create_IKH(ik_jnts=iksp_jnts,ik_type='IkSP',curve=org_cv)
-    
-    ###create ikspilne controlers
-
+    ### create the ikh spline with  ikspilne controlers
+    list=ik1.Create_IKSpline(ik_jnts=iksp_jnts,first_ik_jnt=iksp_jnts[0],last_ik_jnt=iksp_jnts[-1],curve=org_cv,name='Spine',ctl_indexes=[0,4,8,9])
+    cmd.parent(list[0],iksp_jnt_gp)
     ### skin the iksplline controles jnts to org cv
-
+    ut1.Create_Skin_Cluster(joints=list[1],cv_or_nurbs=org_cv,name=str(org_cv)+'_cv')
     ### skin ikspline joint chain to ribbon 
+    ut1.Create_Skin_Cluster(joints=iksp_jnts,cv_or_nurbs=nurbs,name=str(nurbs)+'_nurbs')
+    ### twist and role with first and last ctl
+    first_ctl=list[2][0]
+    last_ctl=list[2][-1]
+    ik_SpH=list[0]
+
+    twist_node=cmd.createNode('multiplyDivide',n='Spine_twist_MD')
+    cmd.setAttr('%s.input2X'%(twist_node),-1)
+    cmd.connectAttr('%s.rx'%(first_ctl),'%s.input1X'%(twist_node))
+    
+
+    add_node=cmd.createNode('addDoubleLinear',n='Spine_twist_ADL')
+    cmd.connectAttr('%s.rx'%(last_ctl),'%s.input1'%(add_node))
+
+    cmd.connectAttr('%s.outputX'%(twist_node),'%s.input2'%(add_node))
+
+    cmd.connectAttr('%s.rx'%(first_ctl),'%s.roll'%(ik_SpH))
+    cmd.connectAttr('%s.output'%(add_node),'%s.twist'%(ik_SpH))
+    ### stretch option
+    curve_info_node=cmd.createNode('curveInfo',n='Spine_CVIN')
+    cmd.connectAttr('%s.worldSpace[0]'%(ut1.Get_Shape_Node_Of_Object(org_cv)[0]),'%s.inputCurve'%(curve_info_node))
+    stretch_md_node=cmd.createNode('multiplyDivide',n='Spine_stretch_MD')
+    cmd.setAttr('%s.operation'%stretch_md_node,2)
+    cmd.connectAttr('%s.arcLength'%(curve_info_node),'%s.input1X'%(stretch_md_node))
+    cmd.setAttr('%s.input2X'%stretch_md_node,cmd.getAttr('%s.arcLength'%(curve_info_node)))
+    ut1.Make_Attribute(ctl=first_ctl,at_type='long',Attr_name='Stretch',min=0,max=1,def_vall=0)
+    condition_node=cmd.createNode('condition',n='Spine_stretch_CND')
+    cmd.connectAttr('%s.Stretch'%(first_ctl),'%s.firstTerm'%(condition_node))
+    cmd.setAttr('%s.colorIfTrueR'%(condition_node),1)
+    cmd.connectAttr('%s.outputX'%(stretch_md_node),'%s.colorIfFalseR'%(condition_node))
+    for jnt in iksp_jnts:
+        cmd.connectAttr('%s.outColorR'%(condition_node),'%s.sx'%(jnt))
+    ### volume preservation option
+    ut1.Make_Attribute(ctl=first_ctl,at_type='long',Attr_name='Preserve_Volume',min=0,max=1,def_vall=0)
+    volume_md_node=cmd.createNode('multiplyDivide',n='Spine_volume_MD')
+    cmd.setAttr('%s.operation'%volume_md_node,3)
+    cmd.setAttr('%s.input2X'%volume_md_node,-0.5)
+
+    cmd.connectAttr('%s.outColorR'%(condition_node),'%s.input1X'%(volume_md_node))
+
+    volume_condition_node=cmd.createNode('condition',n='Spine_volume_CND')
+    cmd.connectAttr('%s.Preserve_Volume'%(first_ctl),'%s.firstTerm'%(volume_condition_node))
+    cmd.setAttr('%s.colorIfTrueR'%(volume_condition_node),1)
+
+
+
+    cmd.connectAttr('%s.outputX'%(volume_md_node),'%s.colorIfFalseR'%(volume_condition_node))
+    for i,jnt in enumerate(iksp_jnts):
+        cmd.connectAttr('%s.outColorR'%(volume_condition_node),'%s.sy'%(jnt))
+        cmd.connectAttr('%s.outColorR'%(volume_condition_node),'%s.sz'%(jnt))
+        ### connect scale of folicol jnt to iksjoints
+        cmd.scaleConstraint(jnt,folicol_jnts[i],mo=0)
+
 
     ###clean up the hirarchy
-
+    jc1.Hide_Joints(list[1])
+    jc1.Hide_Joints(iksp_jnts)
+    ###hide ikhandl
+    cmd.setAttr('%s.visibility'%(ik_SpH),0)
+    ###hide curve
+    cmd.setAttr('%s.visibility'%(org_cv),0)
 
 def Create_Fk_Spine():
     pass
