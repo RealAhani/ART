@@ -174,3 +174,9 @@ def Center_Pivot(obj=''):
 
 def Create_Skin_Cluster( joints=[] , cv_or_nurbs='' , name=''):
     cmd.skinCluster(joints,cv_or_nurbs,tsb=1,n='%s_skin'%(name), bm=0, sm=0, nw=1)
+    
+def Setup_Remap(node='',input_min=0.0,input_max=2.0,output_min=-4.0,output_max=6.0):
+    cmd.setAttr('%s.inputMin'%(node),input_min)
+    cmd.setAttr('%s.inputMax'%(node),input_max)
+    cmd.setAttr('%s.outputMin'%(node),output_min)
+    cmd.setAttr('%s.outputMax'%(node),output_max)
